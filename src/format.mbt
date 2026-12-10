@@ -216,7 +216,7 @@ pub fn format_estimate_json(est : PrintEstimate) -> String {
 }
 
 ///|
-/// Format the built-in 1.75 mm material presets table in Chinese.
+/// Format all built-in 1.75 mm material presets table in Chinese.
 pub fn format_materials_table_zh() -> String {
   let buf = StringBuilder()
   buf.write_string(
@@ -225,7 +225,7 @@ pub fn format_materials_table_zh() -> String {
   buf.write_string(
     "|------|--------------|-----------|----------------|--------------|\n",
   )
-  for mat in builtin_materials() {
+  for mat in all_materials() {
     let gpm = match grams_per_meter(mat) {
       Ok(v) => format_fixed(v, 2)
       Err(_) => "-"
@@ -238,6 +238,153 @@ pub fn format_materials_table_zh() -> String {
       "| \{mat.name} | \{format_fixed(mat.density_g_cm3, 2)} | \{format_fixed(mat.diameter_mm, 2)} | \{gpm} | \{len} |\n",
     )
   }
+  buf.to_string()
+}
+
+///|
+/// Format all built-in 1.75 mm material presets table in English.
+pub fn format_materials_table_en() -> String {
+  let buf = StringBuilder()
+  buf.write_string(
+    "| Material | Density (g/cm^3) | Diameter (mm) | Weight/m (g/m) | 1kg Length (m) |\n",
+  )
+  buf.write_string(
+    "|----------|------------------|---------------|----------------|----------------|\n",
+  )
+  for mat in all_materials() {
+    let gpm = match grams_per_meter(mat) {
+      Ok(v) => format_fixed(v, 2)
+      Err(_) => "-"
+    }
+    let len = match length_per_kg_m(mat) {
+      Ok(v) => "~" + format_fixed(v, 0)
+      Err(_) => "-"
+    }
+    buf.write_string(
+      "| \{mat.name} | \{format_fixed(mat.density_g_cm3, 2)} | \{format_fixed(mat.diameter_mm, 2)} | \{gpm} | \{len} |\n",
+    )
+  }
+  buf.to_string()
+}
+
+///|
+/// Format a multi-part `IterationPlan` as a Chinese report.
+pub fn format_iteration_plan_zh(
+  plan : IterationPlan,
+  currency~ : String = "元",
+) -> String {
+  let buf = StringBuilder()
+  let margin_pct = format_margin_pct(plan.margin_ratio)
+  buf.write_string(
+    "多零件打样迭代清单（\{plan.material_name}，共 \{plan.part_count} 件，余量 \{margin_pct}%）：\n",
+  )
+  for part in plan.parts {
+    buf.write_string("  - \{part.label}: \{format_fixed(part.weight_g, 1)}g\n")
+  }
+  buf.write_string(
+    "模型总净重: \{format_fixed(plan.total_raw_weight_g, 1)}g | 含余量总耗材: \{format_fixed(plan.total_effective_weight_g, 1)}g（约 \{format_fixed(plan.total_effective_length_m, 1)} 米）\n",
+  )
+  buf.write_string(
+    "本轮预估总成本: 约 \{format_fixed(plan.total_raw_cost, 2)} \{currency}（含余量约 \{format_fixed(plan.total_effective_cost, 2)} \{currency}）\n",
+  )
+  if plan.enough_filament {
+    buf.write_string(
+      "当前剩余 \{format_compact_weight(plan.net_weight_g)}g: 足够打完本组迭代，打完剩余约 \{format_fixed(plan.remaining_after_weight_g, 1)}g（约 \{format_fixed(plan.remaining_after_length_m, 1)} 米）\n",
+    )
+  } else {
+    buf.write_string(
+      "当前剩余 \{format_compact_weight(plan.net_weight_g)}g: 不足，还差约 \{format_fixed(plan.shortage_weight_g, 1)}g\n",
+    )
+  }
+  buf.write_string("建议准备 1kg 料卷数: \{plan.spools_needed} 卷")
+  buf.to_string()
+}
+
+///|
+/// Format a multi-part `IterationPlan` as an English report.
+pub fn format_iteration_plan_en(
+  plan : IterationPlan,
+  currency~ : String = "CNY",
+) -> String {
+  let buf = StringBuilder()
+  let margin_pct = format_margin_pct(plan.margin_ratio)
+  buf.write_string(
+    "Multi-part Prototyping Plan (\{plan.material_name}, \{plan.part_count} parts, \{margin_pct}% margin):\n",
+  )
+  for part in plan.parts {
+    buf.write_string("  - \{part.label}: \{format_fixed(part.weight_g, 1)} g\n")
+  }
+  buf.write_string(
+    "Total raw mass: \{format_fixed(plan.total_raw_weight_g, 1)} g | Effective mass: \{format_fixed(plan.total_effective_weight_g, 1)} g (~\{format_fixed(plan.total_effective_length_m, 1)} m)\n",
+  )
+  buf.write_string(
+    "Estimated cost: ~\{format_fixed(plan.total_raw_cost, 2)} \{currency} (with margin: ~\{format_fixed(plan.total_effective_cost, 2)} \{currency})\n",
+  )
+  if plan.enough_filament {
+    buf.write_string(
+      "Spool remaining (\{format_compact_weight(plan.net_weight_g)} g): SUFFICIENT; ~\{format_fixed(plan.remaining_after_weight_g, 1)} g (~\{format_fixed(plan.remaining_after_length_m, 1)} m) left after print\n",
+    )
+  } else {
+    buf.write_string(
+      "Spool remaining (\{format_compact_weight(plan.net_weight_g)} g): INSUFFICIENT; short by ~\{format_fixed(plan.shortage_weight_g, 1)} g\n",
+    )
+  }
+  buf.write_string("1 kg spools needed: \{plan.spools_needed}")
+  buf.to_string()
+}
+
+///|
+/// Serialize a multi-part `IterationPlan` as a JSON object string.
+pub fn format_iteration_plan_json(plan : IterationPlan) -> String {
+  let enough_str = if plan.enough_filament { "true" } else { "false" }
+  let buf = StringBuilder()
+  buf.write_string("{\n")
+  buf.write_string("  \"material\": \"\{json_escape(plan.material_name)}\",\n")
+  buf.write_string("  \"part_count\": \{plan.part_count},\n")
+  buf.write_string("  \"parts\": [\n")
+  let mut idx = 0
+  while idx < plan.parts.length() {
+    let p = plan.parts[idx]
+    let comma = if idx + 1 < plan.parts.length() { "," } else { "" }
+    buf.write_string(
+      "    {\"label\": \"\{json_escape(p.label)}\", \"weight_g\": \{format_fixed(p.weight_g, 2)}}\{comma}\n",
+    )
+    idx = idx + 1
+  }
+  buf.write_string("  ],\n")
+  buf.write_string(
+    "  \"net_weight_g\": \{format_fixed(plan.net_weight_g, 2)},\n",
+  )
+  buf.write_string(
+    "  \"total_raw_weight_g\": \{format_fixed(plan.total_raw_weight_g, 2)},\n",
+  )
+  buf.write_string(
+    "  \"total_effective_weight_g\": \{format_fixed(plan.total_effective_weight_g, 2)},\n",
+  )
+  buf.write_string(
+    "  \"total_effective_length_m\": \{format_fixed(plan.total_effective_length_m, 2)},\n",
+  )
+  buf.write_string(
+    "  \"total_raw_cost\": \{format_fixed(plan.total_raw_cost, 4)},\n",
+  )
+  buf.write_string(
+    "  \"total_effective_cost\": \{format_fixed(plan.total_effective_cost, 4)},\n",
+  )
+  buf.write_string(
+    "  \"margin_ratio\": \{format_fixed(plan.margin_ratio, 4)},\n",
+  )
+  buf.write_string("  \"enough_filament\": \{enough_str},\n")
+  buf.write_string(
+    "  \"remaining_after_weight_g\": \{format_fixed(plan.remaining_after_weight_g, 2)},\n",
+  )
+  buf.write_string(
+    "  \"remaining_after_length_m\": \{format_fixed(plan.remaining_after_length_m, 2)},\n",
+  )
+  buf.write_string(
+    "  \"shortage_weight_g\": \{format_fixed(plan.shortage_weight_g, 2)},\n",
+  )
+  buf.write_string("  \"spools_needed\": \{plan.spools_needed}\n")
+  buf.write_string("}")
   buf.to_string()
 }
 
@@ -255,8 +402,9 @@ pub fn format_error_zh(err : CalcError) -> String {
       "线轴总重 (\{format_fixed(gross, 1)}g) 小于空轴重 (\{format_fixed(tare, 1)}g)"
     NonPositiveCount(n) => "打印数量必须大于 0: \{n}"
     InvalidSpoolCapacity(v) => "单卷额定净重必须大于 0: \{v}"
+    EmptyPartsList => "多零件清单不能为空"
     UnknownMaterial(name) =>
-      "未知材料预设: \{name}（支持 PLA / PETG / ABS / TPU）"
+      "未知材料预设: \{name}（支持 PLA / PETG / ABS / TPU / PLA-CF / PETG-HF / ASA）"
   }
 }
 
@@ -274,7 +422,8 @@ pub fn format_error_en(err : CalcError) -> String {
       "gross spool weight (\{format_fixed(gross, 1)} g) is less than tare weight (\{format_fixed(tare, 1)} g)"
     NonPositiveCount(n) => "print count must be > 0: \{n}"
     InvalidSpoolCapacity(v) => "nominal spool weight must be > 0: \{v}"
+    EmptyPartsList => "parts list cannot be empty"
     UnknownMaterial(name) =>
-      "unknown material preset: \{name} (supported: PLA, PETG, ABS, TPU)"
+      "unknown material preset: \{name} (supported: PLA, PETG, ABS, TPU, PLA-CF, PETG-HF, ASA)"
   }
 }

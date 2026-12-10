@@ -12,6 +12,8 @@ pub const PI : Double = 3.141592653589793
 
 pub const WIDE_DIAMETER_MM : Double = 2.85
 
+pub fn all_materials() -> Array[MaterialSpec]
+
 pub fn builtin_materials() -> Array[MaterialSpec]
 
 pub fn can_print_count(Double, Double, Double, Int32, extra_waste_g? : Double) -> Result[Bool, CalcError]
@@ -38,6 +40,14 @@ pub fn format_estimate_zh(PrintEstimate, currency? : String) -> String
 
 pub fn format_fixed(Double, Int32) -> String
 
+pub fn format_iteration_plan_en(IterationPlan, currency? : String) -> String
+
+pub fn format_iteration_plan_json(IterationPlan) -> String
+
+pub fn format_iteration_plan_zh(IterationPlan, currency? : String) -> String
+
+pub fn format_materials_table_en() -> String
+
 pub fn format_materials_table_zh() -> String
 
 pub fn grams_per_meter(MaterialSpec) -> Result[Double, CalcError]
@@ -48,13 +58,19 @@ pub fn length_to_weight_g(Double, MaterialSpec) -> Result[Double, CalcError]
 
 pub fn material_abs() -> MaterialSpec
 
+pub fn material_asa() -> MaterialSpec
+
 pub fn material_by_name(String) -> Result[MaterialSpec, CalcError]
 
 pub fn material_custom(String, Double, diameter_mm? : Double) -> Result[MaterialSpec, CalcError]
 
 pub fn material_petg() -> MaterialSpec
 
+pub fn material_petg_hf() -> MaterialSpec
+
 pub fn material_pla() -> MaterialSpec
+
+pub fn material_pla_cf() -> MaterialSpec
 
 pub fn material_tpu() -> MaterialSpec
 
@@ -65,6 +81,8 @@ pub fn net_weight_from_spool(Double, Double) -> Result[Double, CalcError]
 pub fn net_weight_from_spool_clamped(Double, Double) -> Result[Double, CalcError]
 
 pub fn plan_batch(MaterialSpec, Double, Int32, Double, margin_ratio? : Double, extra_waste_per_print_g? : Double, spool_net_weight_g? : Double) -> Result[BatchPlan, CalcError]
+
+pub fn plan_iterations(MaterialSpec, Array[IterationPart], Double, Double, Double, margin_ratio? : Double, extra_waste_per_part_g? : Double, spool_net_weight_g? : Double) -> Result[IterationPlan, CalcError]
 
 pub fn printer_bambu_a1() -> PrinterPreset
 
@@ -104,6 +122,7 @@ pub(all) enum CalcError {
   EmptySpoolExceedsGross(Double, Double)
   NonPositiveCount(Int32)
   InvalidSpoolCapacity(Double)
+  EmptyPartsList
   UnknownMaterial(String)
 }
 
@@ -121,11 +140,42 @@ pub fn EstimateInput::bambu_a1_demo() -> Self
 pub fn EstimateInput::new(MaterialSpec, Double, Double, Double, tare_weight_g? : Double, margin_ratio? : Double, extra_waste_per_print_g? : Double) -> Self
 
 #derive(Eq, @debug.Debug)
+pub(all) struct IterationPart {
+  label : String
+  weight_g : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct IterationPlan {
+  material_name : String
+  part_count : Int32
+  parts : Array[IterationPart]
+  gross_weight_g : Double
+  tare_weight_g : Double
+  net_weight_g : Double
+  total_raw_weight_g : Double
+  total_effective_weight_g : Double
+  total_effective_length_m : Double
+  total_raw_cost : Double
+  total_effective_cost : Double
+  margin_ratio : Double
+  extra_waste_per_part_g : Double
+  enough_filament : Bool
+  remaining_after_weight_g : Double
+  remaining_after_length_m : Double
+  shortage_weight_g : Double
+  spools_needed : Int32
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum MaterialKind {
   PLA
   PETG
   ABS
   TPU
+  PLACF
+  PETGHF
+  ASA
   Custom(String)
 }
 

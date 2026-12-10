@@ -380,3 +380,113 @@ pub fn plan_batch(
     spools_needed,
   })
 }
+
+///|
+fn ceil_spools(total_weight_g : Double, spool_net_weight_g : Double) -> Int32 {
+  let exact_spools = total_weight_g / spool_net_weight_g
+  let floor_spools = exact_spools.to_int()
+  if (exact_spools - floor_spools.to_double()).abs() <= 1.0e-12 {
+    floor_spools
+  } else {
+    floor_spools + 1
+  }
+}
+
+///|
+/// Plan a multi-part prototyping iteration (e.g. mouse top shell + bottom shell + wheel bracket)
+/// against a weighed spool, computing total mass, length, cost, sufficiency, and leftover filament.
+pub fn plan_iterations(
+  material : MaterialSpec,
+  parts : Array[IterationPart],
+  gross_weight_g : Double,
+  tare_weight_g : Double,
+  price_per_kg : Double,
+  margin_ratio~ : Double = 0.10,
+  extra_waste_per_part_g~ : Double = 0.0,
+  spool_net_weight_g~ : Double = 1000.0,
+) -> Result[IterationPlan, CalcError] {
+  if parts.length() == 0 {
+    return Err(EmptyPartsList)
+  }
+  if !is_positive_finite(spool_net_weight_g) {
+    return Err(InvalidSpoolCapacity(spool_net_weight_g))
+  }
+  if !is_non_negative_finite(margin_ratio) {
+    return Err(InvalidMargin(margin_ratio))
+  }
+  if !is_non_negative_finite(extra_waste_per_part_g) {
+    return Err(NegativeWeight("extra_waste_per_part_g", extra_waste_per_part_g))
+  }
+  let gpm = match grams_per_meter(material) {
+    Ok(v) => v
+    Err(err) => return Err(err)
+  }
+  let net_weight_g = match
+    net_weight_from_spool(gross_weight_g, tare_weight_g) {
+    Ok(v) => v
+    Err(err) => return Err(err)
+  }
+  let mut total_raw_weight_g = 0.0
+  let mut total_effective_weight_g = 0.0
+  for part in parts {
+    let eff = match
+      effective_weight_g(
+        part.weight_g,
+        margin_ratio,
+        extra_waste_g=extra_waste_per_part_g,
+      ) {
+      Ok(v) => v
+      Err(err) => return Err(err)
+    }
+    total_raw_weight_g = total_raw_weight_g + part.weight_g
+    total_effective_weight_g = total_effective_weight_g + eff
+  }
+  let total_effective_length_m = total_effective_weight_g / gpm
+  let total_raw_cost = match unit_cost(total_raw_weight_g, price_per_kg) {
+    Ok(v) => v
+    Err(err) => return Err(err)
+  }
+  let total_effective_cost = match
+    unit_cost(total_effective_weight_g, price_per_kg) {
+    Ok(v) => v
+    Err(err) => return Err(err)
+  }
+  let enough_filament = net_weight_g + 1.0e-12 >= total_effective_weight_g
+  let remaining_after_weight_g = if enough_filament {
+    let diff = net_weight_g - total_effective_weight_g
+    if diff < 1.0e-12 {
+      0.0
+    } else {
+      diff
+    }
+  } else {
+    0.0
+  }
+  let remaining_after_length_m = remaining_after_weight_g / gpm
+  let shortage_weight_g = if enough_filament {
+    0.0
+  } else {
+    total_effective_weight_g - net_weight_g
+  }
+  let spools_needed = ceil_spools(total_effective_weight_g, spool_net_weight_g)
+  Ok({
+    material_name: material.name,
+    part_count: parts.length(),
+    parts,
+    gross_weight_g,
+    tare_weight_g,
+    net_weight_g,
+    total_raw_weight_g,
+    total_effective_weight_g,
+    total_effective_length_m,
+    total_raw_cost,
+    total_effective_cost,
+    margin_ratio,
+    extra_waste_per_part_g,
+    enough_filament,
+    remaining_after_weight_g,
+    remaining_after_length_m,
+    shortage_weight_g,
+    spools_needed,
+  })
+}

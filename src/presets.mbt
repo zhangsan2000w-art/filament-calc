@@ -51,9 +51,56 @@ pub fn material_tpu() -> MaterialSpec {
 }
 
 ///|
-/// Return all built-in 1.75 mm material presets in display order.
+/// Built-in PLA-CF (carbon-fiber reinforced PLA) preset (1.29 g/cm^3, 1.75 mm).
+pub fn material_pla_cf() -> MaterialSpec {
+  {
+    name: "PLA-CF",
+    kind: PLACF,
+    density_g_cm3: 1.29,
+    diameter_mm: DEFAULT_DIAMETER_MM,
+  }
+}
+
+///|
+/// Built-in PETG-HF (high-flow PETG) preset (1.28 g/cm^3, 1.75 mm).
+pub fn material_petg_hf() -> MaterialSpec {
+  {
+    name: "PETG-HF",
+    kind: PETGHF,
+    density_g_cm3: 1.28,
+    diameter_mm: DEFAULT_DIAMETER_MM,
+  }
+}
+
+///|
+/// Built-in ASA preset (1.07 g/cm^3, 1.75 mm).
+pub fn material_asa() -> MaterialSpec {
+  {
+    name: "ASA",
+    kind: ASA,
+    density_g_cm3: 1.07,
+    diameter_mm: DEFAULT_DIAMETER_MM,
+  }
+}
+
+///|
+/// Return the four core built-in 1.75 mm material presets (PLA, PETG, ABS, TPU).
 pub fn builtin_materials() -> Array[MaterialSpec] {
   [material_pla(), material_petg(), material_abs(), material_tpu()]
+}
+
+///|
+/// Return all built-in 1.75 mm material presets including engineering filaments.
+pub fn all_materials() -> Array[MaterialSpec] {
+  [
+    material_pla(),
+    material_petg(),
+    material_abs(),
+    material_tpu(),
+    material_pla_cf(),
+    material_petg_hf(),
+    material_asa(),
+  ]
 }
 
 ///|
@@ -82,6 +129,12 @@ pub fn material_by_name(name : String) -> Result[MaterialSpec, CalcError] {
     Ok(material_abs())
   } else if key == "TPU" {
     Ok(material_tpu())
+  } else if key == "PLA-CF" || key == "PLACF" {
+    Ok(material_pla_cf())
+  } else if key == "PETG-HF" || key == "PETGHF" {
+    Ok(material_petg_hf())
+  } else if key == "ASA" {
+    Ok(material_asa())
   } else {
     Err(UnknownMaterial(name))
   }

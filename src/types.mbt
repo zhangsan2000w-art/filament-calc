@@ -6,6 +6,9 @@ pub(all) enum MaterialKind {
   PETG
   ABS
   TPU
+  PLACF
+  PETGHF
+  ASA
   Custom(String)
 }
 
@@ -93,6 +96,38 @@ pub(all) struct BatchPlan {
 }
 
 ///|
+/// A single sliced component inside a multi-part prototyping iteration.
+#derive(Eq, Debug)
+pub(all) struct IterationPart {
+  label : String
+  weight_g : Double
+}
+
+///|
+/// Combined filament, cost, and spool-sufficiency plan for a multi-part iteration.
+#derive(Eq, Debug)
+pub(all) struct IterationPlan {
+  material_name : String
+  part_count : Int32
+  parts : Array[IterationPart]
+  gross_weight_g : Double
+  tare_weight_g : Double
+  net_weight_g : Double
+  total_raw_weight_g : Double
+  total_effective_weight_g : Double
+  total_effective_length_m : Double
+  total_raw_cost : Double
+  total_effective_cost : Double
+  margin_ratio : Double
+  extra_waste_per_part_g : Double
+  enough_filament : Bool
+  remaining_after_weight_g : Double
+  remaining_after_length_m : Double
+  shortage_weight_g : Double
+  spools_needed : Int32
+}
+
+///|
 /// Domain validation errors returned by FilamentCalc functions.
 #derive(Eq, Debug)
 pub(all) enum CalcError {
@@ -105,6 +140,7 @@ pub(all) enum CalcError {
   EmptySpoolExceedsGross(Double, Double)
   NonPositiveCount(Int32)
   InvalidSpoolCapacity(Double)
+  EmptyPartsList
   UnknownMaterial(String)
 }
 
