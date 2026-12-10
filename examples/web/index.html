@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FilamentCalc — 3D 打印耗材计算器（MoonBit Web 演示）</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f6f7f9;
+      color: #1f2328;
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    p.subtitle { margin: 0 0 24px; color: #57606a; font-size: 13px; }
+    fieldset {
+      border: 1px solid #d0d7de; border-radius: 8px; background: #fff;
+      padding: 16px; margin: 0 0 16px;
+    }
+    legend { font-size: 13px; color: #57606a; padding: 0 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #57606a; }
+    input, select {
+      font: inherit; padding: 6px 8px; border: 1px solid #d0d7de;
+      border-radius: 6px; background: #fff; color: inherit;
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    button {
+      font: inherit; padding: 8px 16px; border-radius: 6px; cursor: pointer;
+      border: 1px solid #d0d7de; background: #fff; color: inherit;
+    }
+    button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+    pre#output {
+      margin: 0; padding: 16px; border: 1px solid #d0d7de; border-radius: 8px;
+      background: #0d1117; color: #e6edf3; font-size: 13px; line-height: 1.7;
+      white-space: pre-wrap; min-height: 120px;
+    }
+    footer { margin-top: 16px; font-size: 12px; color: #57606a; }
+    footer code { background: #eaeef2; padding: 1px 4px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>FilamentCalc Web 演示</h1>
+  <p class="subtitle">
+    全部表单解析、计算与报告渲染均由 MoonBit 核心库完成（编译为 JS）；
+    页面脚本仅做 DOM 读写与事件绑定，不含任何计算公式。
+  </p>
+
+  <fieldset>
+    <legend>输入参数</legend>
+    <div class="grid">
+      <label>材料预设
+        <select id="material"></select>
+      </label>
+      <label>线轴总重 (g)
+        <input id="gross" inputmode="decimal" placeholder="650">
+      </label>
+      <label>空轴重 (g)
+        <input id="tare" inputmode="decimal" placeholder="250">
+      </label>
+      <label>剩余净重 (g，选填)
+        <input id="remaining" inputmode="decimal" placeholder="填写后忽略总重/空轴重">
+      </label>
+      <label>模型克重 (g)
+        <input id="model" inputmode="decimal" placeholder="38">
+      </label>
+      <label>单价 (元/kg)
+        <input id="price" inputmode="decimal" placeholder="69">
+      </label>
+      <label>支撑/废料余量 (%)
+        <input id="margin" inputmode="decimal" placeholder="10">
+      </label>
+      <label>单次固定损耗 (g)
+        <input id="extra" inputmode="decimal" placeholder="0">
+      </label>
+      <label>多零件清单
+        <input id="parts" placeholder="top:22,bottom:16,wheel:4">
+      </label>
+    </div>
+  </fieldset>
+
+  <div class="actions">
+    <button id="btn-estimate" class="primary">单卷估算</button>
+    <button id="btn-parts">多零件迭代</button>
+    <button id="btn-demo">拓竹 A1 演示</button>
+  </div>
+
+  <pre id="output"></pre>
+
+  <footer>
+    构建产物：<code>moon build --target js --release</code> →
+    <code>_build/js/release/build/zhangsan2000w-art/filament-calc/cmd/web/web.js</code>
+  </footer>
+</main>
+<script type="module" src="../../_build/js/release/build/zhangsan2000w-art/filament-calc/cmd/web/web.js"></script>
+</body>
+</html>

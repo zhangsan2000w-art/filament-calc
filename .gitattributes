@@ -3,3 +3,7 @@
 examples/** linguist-documentation=false
 *.mod linguist-language=TOML
 *.pkg linguist-language=TOML
+# Keep the browser demo page and Node smoke script out of language stats so
+# MoonBit remains the absolute primary language in GitHub Linguist.
+examples/web/*.html linguist-documentation=true
+examples/web/*.mjs linguist-documentation=true

@@ -1,0 +1,11 @@
+pkgtype(kind: "executable")
+
+import {
+  "zhangsan2000w-art/filament-calc" @lib,
+}
+
+import {
+  "moonbitlang/core/test",
+} for "wbtest"
+
+supported_targets = "+js"
