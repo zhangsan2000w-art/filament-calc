@@ -16,6 +16,7 @@ FilamentCalc 把这几笔账一次算清，同时提供可复用的强类型 Moo
 - **可打个数与保守估算**：支持按支撑/废料余量比例与单次固定擦料塔损耗向下取整估算，并给出不足一件时的缺口克重
 - **批量打样规划**：按计划打样件数反算总耗材克重、总长度、预估总成本及需准备的 1kg 料卷数
 - **多零件迭代账本**：按单轮打样包含的多个组件（如上盖 `22g` + 底壳 `16g` + 滚轮架 `4g`）一次核算总耗材、总成本、是否够打与打完剩余量
+- **浏览器交互演示**：同一套 MoonBit 核心库编译为 JS 驱动网页计算器（`src/cmd/web` + `examples/web`），表单解析、计算与报告渲染全部在 MoonBit 中完成，页面 JS 仅做 DOM 读写
 - **内置常用与工程耗材预设**：内置 PLA / PETG / ABS / TPU 以及 PLA-CF / PETG-HF / ASA 密度、常见空轴重（拓竹复用料盘 250g / 纸盘 180g / 通用塑料盘 220g）及拓竹 A1 默认参数
 - **多格式输出**：内置中文报告、英文报告与零依赖 JSON 输出
 
@@ -43,6 +44,7 @@ moonrun 0.1.20261207 (454d7df 2026-12-07)
 
 - **核心库 (`zhangsan2000w-art/filament-calc`)**：纯计算无外部依赖，支持 `wasm-gc`、`js`、`native` 目标后端（首选 `wasm-gc`）。
 - **命令行演示 (`src/cmd/filament-calc`)**：使用 `moonbitlang/core/env` 读取参数，通过 `moon run src/cmd/filament-calc --target js --release -- ...` 运行。
+- **浏览器交互演示 (`src/cmd/web`)**：纯 MoonBit 表单解析与状态渲染，仅 `js` 后端（`supported_targets = "+js"`），JS 侧只保留极薄的 `extern "js"` DOM 读写与事件绑定。
 - **独立调用方示例 (`examples/consumer`)**：验证外部 MoonBit 模块复用本库公开 API，支持 `wasm-gc` 与 `js`。
 
 工具链安装与更新方式请参考 [MoonBit 官方下载页](https://www.moonbitlang.com/download/)，运行 `moon version --all` 可确认本地版本。
@@ -115,6 +117,22 @@ match @fc.estimate(input) {
 
 完整公开接口快照见 [src/pkg.generated.mbti](src/pkg.generated.mbti)。
 
+### 4. 浏览器交互计算器演示（MoonBit → JS）
+
+同一套核心库编译为 JS，驱动 [examples/web/index.html](examples/web/index.html) 网页计算器：支持「单卷余量估算」与「多零件迭代清单」两种模式、7 种材料预设切换与拓竹 A1 一键填入演示。所有计算公式都在 MoonBit 中，页面 JS 仅做 DOM 读写与事件绑定。
+
+```bash
+# 构建 JS 产物，然后用本地静态服务器从仓库根目录预览
+moon build --target js --release --deny-warn
+python3 -m http.server 8080
+# 浏览器打开 http://localhost:8080/examples/web/index.html
+
+# 无需浏览器的 Node 冒烟测试（轻量 DOM Mock，模拟点击三个按钮并断言精确输出值）
+node examples/web/smoke.mjs
+```
+
+详见 [examples/web/README.md](examples/web/README.md)。
+
 ## 构建与测试验证
 
 ```bash
@@ -128,6 +146,11 @@ moon test -p zhangsan2000w-art/filament-calc --target wasm-gc --release --deny-w
 moon test -p zhangsan2000w-art/filament-calc --target js --release --deny-warn
 moon test -p zhangsan2000w-art/filament-calc --target native --release --deny-warn
 moon test -p zhangsan2000w-art/filament-calc/cmd/filament-calc --target js --release --deny-warn
+
+# 运行 Web 演示入口测试并构建 JS 产物 + Node 冒烟验证
+moon test -p zhangsan2000w-art/filament-calc/cmd/web --target js --release --deny-warn
+moon build --target js --release --deny-warn
+node examples/web/smoke.mjs
 
 # 运行独立调用方模块测试
 moon -C examples/consumer test --target wasm-gc --release --deny-warn
@@ -161,8 +184,12 @@ filament-calc/
 │   ├── edge_cases_wbtest.mbt      # 浮点边界与不变量回归测试
 │   ├── iterations_wbtest.mbt      # 工程耗材预设与多零件迭代账本测试
 │   ├── pkg.generated.mbti         # 公开 API 接口快照
-│   └── cmd/filament-calc/         # CLI 可执行演示及其测试
-├── examples/consumer/             # 独立外部消费者示例模块
+│   └── cmd/
+│       ├── filament-calc/         # CLI 可执行演示及其测试
+│       └── web/                   # 浏览器交互演示入口（纯 MoonBit + 极薄 JS DOM 层）
+├── examples/
+│   ├── consumer/                  # 独立外部消费者示例模块
+│   └── web/                       # 极简交互页面 + Node 冒烟测试
 └── .github/workflows/ci.yml       # 多后端 CI 自动验收流水线
 ```
 

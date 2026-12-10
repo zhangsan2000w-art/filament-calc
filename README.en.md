@@ -16,6 +16,7 @@ FilamentCalc answers all of them at once, and ships a reusable, strongly typed M
 - **Printable count with conservative estimates**: floor-based count using support/waste margin ratio and per-print fixed purge-tower waste, plus the shortage in grams when less than one part remains
 - **Batch prototyping planner**: from a planned part count, derives total filament weight, total length, estimated total cost, and how many 1kg spools to prepare
 - **Multi-part iteration ledger**: evaluates an entire multi-component print session (e.g., mouse top shell 22g + bottom shell 16g + wheel bracket 4g) for total filament, cost, spool sufficiency, and leftover mass/length
+- **Browser interactive demo**: the same MoonBit core library compiled to JS drives a web calculator (`src/cmd/web` + `examples/web`); all form parsing, calculation, and report rendering happen in MoonBit, with an ultra-thin JS DOM read/write layer
 - **Built-in standard & engineering presets**: PLA / PETG / ABS / TPU plus PLA-CF / PETG-HF / ASA densities, common spool tare weights (Bambu reusable spool 250g / cardboard spool 180g / generic plastic spool 220g), and Bambu Lab A1 defaults
 - **Multiple output formats**: built-in Chinese report, English report, and zero-dependency JSON output
 
@@ -43,6 +44,7 @@ moonrun 0.1.20261207 (454d7df 2026-12-07)
 
 - **Core library (`zhangsan2000w-art/filament-calc`)**: pure calculation with no external dependencies; supports `wasm-gc`, `js`, and `native` backends (`wasm-gc` preferred).
 - **CLI demo (`src/cmd/filament-calc`)**: reads arguments via `moonbitlang/core/env`; run with `moon run src/cmd/filament-calc --target js --release -- ...`.
+- **Browser interactive demo (`src/cmd/web`)**: pure-MoonBit form parsing and state rendering over an ultra-thin `extern "js"` DOM layer; `js` backend only (`supported_targets = "+js"`).
 - **Independent consumer example (`examples/consumer`)**: proves an external MoonBit module can reuse the library's public API; supports `wasm-gc` and `js`.
 
 For toolchain installation and updates see the [official MoonBit download page](https://www.moonbitlang.com/download/); run `moon version --all` to confirm your local versions.
@@ -115,6 +117,23 @@ match @fc.estimate(input) {
 
 The full public API snapshot is in [src/pkg.generated.mbti](src/pkg.generated.mbti).
 
+### 4. Browser interactive calculator demo (MoonBit → JS)
+
+The same core library compiles to JS and drives the [examples/web/index.html](examples/web/index.html) calculator: single-spool estimate mode, multi-part iteration ledger mode (`--parts` style input), 7 switchable material presets, and one-click Bambu Lab A1 demo fill. Every formula lives in MoonBit; the page's JS only reads/writes the DOM and binds events.
+
+```bash
+# Build the JS bundle, then preview from the repository root with a static server
+moon build --target js --release --deny-warn
+python3 -m http.server 8080
+# Open http://localhost:8080/examples/web/index.html in a browser
+
+# Browser-free Node smoke test (lightweight DOM mock; simulates the three
+# button clicks and asserts exact computed values in the output panel)
+node examples/web/smoke.mjs
+```
+
+See [examples/web/README.md](examples/web/README.md) for details.
+
 ## Build & Test Verification
 
 ```bash
@@ -128,6 +147,11 @@ moon test -p zhangsan2000w-art/filament-calc --target wasm-gc --release --deny-w
 moon test -p zhangsan2000w-art/filament-calc --target js --release --deny-warn
 moon test -p zhangsan2000w-art/filament-calc --target native --release --deny-warn
 moon test -p zhangsan2000w-art/filament-calc/cmd/filament-calc --target js --release --deny-warn
+
+# Run the web demo entry tests, build the JS bundle, and smoke-test it in Node
+moon test -p zhangsan2000w-art/filament-calc/cmd/web --target js --release --deny-warn
+moon build --target js --release --deny-warn
+node examples/web/smoke.mjs
 
 # Run the independent consumer module tests
 moon -C examples/consumer test --target wasm-gc --release --deny-warn
@@ -161,8 +185,12 @@ filament-calc/
 │   ├── edge_cases_wbtest.mbt      # Floating-point edge-case and invariant regression tests
 │   ├── iterations_wbtest.mbt      # Engineering filament presets and multi-part iteration ledger tests
 │   ├── pkg.generated.mbti         # Public API snapshot
-│   └── cmd/filament-calc/         # CLI executable demo and its tests
-├── examples/consumer/             # Independent external consumer example module
+│   └── cmd/
+│       ├── filament-calc/         # CLI executable demo and its tests
+│       └── web/                   # Browser demo entry (pure MoonBit + ultra-thin JS DOM layer)
+├── examples/
+│   ├── consumer/                  # Independent external consumer example module
+│   └── web/                       # Minimal interactive page + Node smoke test
 └── .github/workflows/ci.yml       # Multi-backend CI acceptance pipeline
 ```
 
