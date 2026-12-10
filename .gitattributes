@@ -1,0 +1,5 @@
+# Ensure GitHub Linguist recognizes MoonBit files under examples/ as source code
+# rather than documentation, and classifies moon.mod/moon.pkg as TOML instead of AMPL.
+examples/** linguist-documentation=false
+*.mod linguist-language=TOML
+*.pkg linguist-language=TOML

@@ -1,0 +1,6 @@
+.github/
+.gitattributes
+.gitignore
+examples/
+AGENTS.md
+docs/
