@@ -1,17 +1,20 @@
 # FilamentCalc — 3D 打印耗材计算器
 
-一个用 [MoonBit](https://www.moonbitlang.com/) 实现的 3D 打印耗材计算工具。
+一个用 [MoonBit](https://www.moonbitlang.com/) 实现的零依赖 3D 打印耗材计算库与命令行工具。
 
 切片软件只告诉你模型要用多少克、多少米，但打样迭代时真正要算的是：
-这卷线还剩多少、够不够再打一版、这一版打样成本多少钱、一卷线能打几个。
-FilamentCalc 把这几笔账一次算清。
+**这卷线还剩多少、够不够再打一版、这一版打样成本多少钱、一卷线能打几个。**
+FilamentCalc 把这几笔账一次算清，同时提供可复用的强类型 MoonBit 核心库 API 与跨平台命令行演示。
 
-## 功能
+## 核心功能
 
-- **剩余长度换算**：按线轴称重（含空轴重扣除）换算剩余线材长度（米）
-- **单件成本**：按模型克重和线材单价计算单件耗材成本
-- **可打个数**：按剩余量计算还能打几个，并可预留支撑/废料余量做保守估算
-- **材料预设**：内置 PLA / PETG / ABS / TPU 密度与 1.75mm 线径预设
+- **剩余长度换算**：按线轴称重（含空轴重扣除，支持严格校验与防负截断两种模式）换算剩余线材长度（米）
+- **重量 ↔ 长度双向换算**：支持任意密度与线径（默认 `1.75mm`，兼容 `2.85mm` 及自定义规格）
+- **单件成本估算**：按模型切片克重与线材单价（元/kg）计算单件净耗材成本及含余量实际成本
+- **可打个数与保守估算**：支持按支撑/废料余量比例与单次固定擦料塔损耗向下取整估算，并给出不足一件时的缺口克重
+- **批量打样规划**：按计划打样件数反算总耗材克重、总长度、预估总成本及需准备的 1kg 料卷数
+- **内置常用预设**：内置 PLA / PETG / ABS / TPU 密度、常见空轴重（拓竹复用料盘 250g / 纸盘 180g / 通用塑料盘 220g）及拓竹 A1 默认参数
+- **多格式输出**：内置中文报告、英文报告与零依赖 JSON 输出
 
 ## 材料预设（1.75mm 线径）
 
@@ -22,49 +25,141 @@ FilamentCalc 把这几笔账一次算清。
 | ABS  | 1.04 | 2.50 | 约 400 |
 | TPU  | 1.21 | 2.91 | 约 344 |
 
-## 使用示例
+## 工具链与目标后端
 
-场景：拓竹 A1 打鼠标外壳样件，PLA 线轴称重 650g，空轴重 250g，
-模型切片克重 38g，线材价格 69 元/kg，预留 10% 支撑/废料余量。
-
-输入：
+本项目已使用 MoonBit 官方最新工具链验证通过：
 
 ```text
-材料: PLA
-线轴总重: 650g（空轴 250g）
-模型克重: 38g
-线材价格: 69 元/kg
-余量: 10%
+moon 0.1.20261207 (454d7df 2026-12-07)
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04)
+moonrun 0.1.20261207 (454d7df 2026-12-07)
 ```
 
-输出：
+- **核心库 (`zhangsan2000w-art/filament-calc`)**：纯计算无外部依赖，支持 `wasm-gc`、`js`、`native` 目标后端（首选 `wasm-gc`）。
+- **命令行演示 (`src/cmd/filament-calc`)**：使用 `moonbitlang/core/env` 读取参数，通过 `moon run src/cmd/filament-calc --target js --release -- ...` 运行。
+- **独立调用方示例 (`examples/consumer`)**：验证外部 MoonBit 模块复用本库公开 API，支持 `wasm-gc` 与 `js`。
+
+工具链安装与更新方式请参考 [MoonBit 官方下载页](https://www.moonbitlang.com/download/)，运行 `moon version --all` 可确认本地版本。
+
+## 快速开始
+
+### 1. 运行命令行演示（拓竹 A1 鼠标外壳打样场景）
+
+场景：拓竹 A1 打鼠标外壳样件，PLA 线轴称重 650g，空轴重 250g，模型切片克重 38g，线材价格 69 元/kg，预留 10% 支撑/废料余量。
+
+```bash
+moon run src/cmd/filament-calc --target js --release -- --demo
+```
+
+样例输出：
 
 ```text
-剩余线材: 400g，约 134 米
-单件耗材成本: 约 2.62 元
-剩余可打: 9 个（含 10% 余量）
+=== FilamentCalc 演示（拓竹 A1 鼠标外壳打样）===
+输入: PLA | 线轴总重 650g（空轴 250g）| 模型 38g | 单价 69 元/kg | 余量 10%
+------------------------------------------------------------
+材料: PLA (1.24 g/cm³, 1.75mm, 2.98 g/m)
+剩余线材: 400g，约 134 米（精确 134.1 米）
+单件耗材成本: 约 2.62 元（含余量 41.8g 约 2.88 元）
+剩余可打: 9 个（含 10% 余量，打完剩余约 23.8g）
+满卷 1kg 参考可打: 23 个（含 10% 余量）
 ```
+
+### 2. 自定义参数 / JSON / 批量打样规划
+
+```bash
+# 指定材料、线轴总重、空轴重、模型克重、单价与余量
+moon run src/cmd/filament-calc --target js --release -- \
+  --material PETG --gross 750 --tare 250 --model 40 --price 80 --margin 10%
+
+# 直接输入剩余净重并输出 JSON（便于脚本/前端集成）
+moon run src/cmd/filament-calc --target js --release -- \
+  --remaining 400 --model 38 --price 69 --margin 10 --json
+
+# 批量打样规划（例如需要迭代打印 25 个鼠标外壳）
+moon run src/cmd/filament-calc --target js --release -- \
+  --material PLA --model 38 --price 69 --batch 25
+
+# 查看内置材料预设表与完整帮助
+moon run src/cmd/filament-calc --target js --release -- --list-materials
+moon run src/cmd/filament-calc --target js --release -- --help
+```
+
+### 3. 作为 MoonBit 核心库调用
+
+在 `moon.mod` 中声明依赖并在 `moon.pkg` 中引入 `"zhangsan2000w-art/filament-calc" @fc`（完整示例见 [examples/consumer](examples/consumer/README.md)）：
+
+```moonbit
+let input = @fc.EstimateInput::new(
+  @fc.material_pla(),
+  650.0,            // 线轴总重 (g)
+  38.0,             // 模型切片克重 (g)
+  69.0,             // 单价 (元/kg)
+  tare_weight_g=250.0,
+  margin_ratio=0.10,
+)
+match @fc.estimate(input) {
+  Ok(est) => println(@fc.format_estimate_zh(est))
+  Err(err) => println(@fc.format_error_zh(err))
+}
+```
+
+完整公开接口快照见 [src/pkg.generated.mbti](src/pkg.generated.mbti)。
+
+## 构建与测试验证
+
+```bash
+# 检查所有目标后端（零警告）
+moon check --target wasm-gc --deny-warn
+moon check --target js --deny-warn
+moon check --target native --deny-warn
+
+# 运行核心库与 CLI 测试
+moon test -p zhangsan2000w-art/filament-calc --target wasm-gc --release --deny-warn
+moon test -p zhangsan2000w-art/filament-calc --target js --release --deny-warn
+moon test -p zhangsan2000w-art/filament-calc --target native --release --deny-warn
+moon test -p zhangsan2000w-art/filament-calc/cmd/filament-calc --target js --release --deny-warn
+
+# 运行独立调用方模块测试
+moon -C examples/consumer test --target wasm-gc --release --deny-warn
+moon -C examples/consumer test --target js --release --deny-warn
+```
+
+GitHub Actions 工作流（[.github/workflows/ci.yml](.github/workflows/ci.yml)）在每次 `push` 和 `pull_request` 时自动执行上述检查、测试与 CLI 冒烟验证。
 
 ## 计算方法
 
-- 线材截面积 = π × (线径/2)²
-- 长度 = 重量 ÷ (密度 × 截面积)
+- 线材截面积 = π × (线径 / 2)²
+- 每米克重 = 密度 (g/cm³) × 截面积 (cm²) × 100
+- 长度 (m) = 重量 (g) ÷ 每米克重 (g/m)
 - 单件成本 = 模型克重 ÷ 1000 × 线材单价（元/kg）
-- 可打个数 = 剩余重量 ÷ (模型克重 × (1 + 余量))，向下取整
+- 单件含余量有效克重 = 模型克重 × (1 + 余量比例) + 单次固定损耗
+- 可打个数 = ⌊剩余重量 ÷ 单件含余量有效克重⌋
+
+## 仓库结构
+
+```text
+filament-calc/
+├── moon.mod                       # MoonBit 模块清单（现代 DSL 格式）
+├── moon.work                      # 多模块工作区配置
+├── src/
+│   ├── moon.pkg                   # 核心库包配置
+│   ├── types.mbt                  # 核心数据类型与错误枚举
+│   ├── presets.mbt                # 材料/料盘/拓竹 A1 预设
+│   ├── calc.mbt                   # 换算、成本、可打个数与批量规划引擎
+│   ├── format.mbt                 # 中英文报告、材料表与 JSON 格式化
+│   ├── calc_wbtest.mbt            # 核心库单元测试与边界值覆盖
+│   ├── pkg.generated.mbti         # 公开 API 接口快照
+│   └── cmd/filament-calc/         # CLI 可执行演示及其测试
+├── examples/consumer/             # 独立外部消费者示例模块
+└── .github/workflows/ci.yml       # 多后端 CI 自动验收流水线
+```
 
 ## 项目背景
 
-申报者有一台拓竹 A1，正在参加鼠标设计比赛做多轮外壳打样。
-每轮迭代都要估算剩余耗材和打样成本，手工换算容易出错，
-因此做成工具自用，并开源给同样做打样迭代的创作者。
+申报者有一台拓竹 A1，正在参加鼠标设计比赛做多轮外壳打样。每轮迭代都要估算剩余耗材和打样成本，手工换算容易出错，因此做成 MoonBit 核心库与命令行工具自用，并开源给同样做打样迭代的创作者。
 
-## 交付范围
+## 原创性与开源声明
 
-- 核心库：材料预设、重量↔长度换算、成本与可打个数计算、余量处理
-- 命令行演示：输入剩余重量 / 模型克重 / 线材价格，输出计算结果
-- 测试集：真实打样数据用例，覆盖空轴重扣除、余量、边界值
-  （剩余不足一件、零输入）
-
-## License
-
-MIT
+- 本项目为 **100% 原创 MoonBit 项目**，非移植项目，无第三方代码依赖。
+- 材料密度与线径参数为行业公开通用数值（PLA 1.24 g/cm³、PETG 1.27 g/cm³、ABS 1.04 g/cm³、TPU 1.21 g/cm³，线径 1.75mm），计算公式为基础几何与密度换算。
+- 许可证：[MIT License](LICENSE)。

@@ -1,0 +1,7 @@
+import {
+  "zhangsan2000w-art/filament-calc" @fc,
+}
+
+import {
+  "moonbitlang/core/test",
+} for "wbtest"

@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhangsan2000w-art/filament-calc-consumer"
+
+import {
+  "zhangsan2000w-art/filament-calc",
+}
+
+// Values
+pub fn can_finish_next_iteration(Double, Double) -> Result[Bool, @filament-calc.CalcError]
+
+pub fn compare_materials_for_shell(Double, Double, Double) -> Array[(String, Int32, Double)]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,10 @@
+pkgtype(kind: "executable")
+
+import {
+  "zhangsan2000w-art/filament-calc" @lib,
+  "moonbitlang/core/env",
+}
+
+import {
+  "moonbitlang/core/test",
+} for "wbtest"

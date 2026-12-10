@@ -1,0 +1,13 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhangsan2000w-art/filament-calc/cmd/filament-calc"
+
+// Values
+
+// Errors
+
+// Types and methods
+type CliOptions
+
+// Type aliases
+
+// Traits
