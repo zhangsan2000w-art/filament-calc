@@ -1,5 +1,7 @@
 # FilamentCalc — 3D 打印耗材计算器
 
+**中文** | [English](README.en.md)
+
 一个用 [MoonBit](https://www.moonbitlang.com/) 实现的零依赖 3D 打印耗材计算库与命令行工具。
 
 切片软件只告诉你模型要用多少克、多少米，但打样迭代时真正要算的是：
@@ -148,6 +150,7 @@ filament-calc/
 │   ├── calc.mbt                   # 换算、成本、可打个数与批量规划引擎
 │   ├── format.mbt                 # 中英文报告、材料表与 JSON 格式化
 │   ├── calc_wbtest.mbt            # 核心库单元测试与边界值覆盖
+│   ├── edge_cases_wbtest.mbt      # 浮点边界与不变量回归测试
 │   ├── pkg.generated.mbti         # 公开 API 接口快照
 │   └── cmd/filament-calc/         # CLI 可执行演示及其测试
 ├── examples/consumer/             # 独立外部消费者示例模块
