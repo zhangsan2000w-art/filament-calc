@@ -1,0 +1,59 @@
+name: MoonBit CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Check, test, and run CLI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install latest stable MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s latest
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Record MoonBit toolchain version
+        run: moon version --all
+
+      - name: Check formatting and types (wasm-gc, js, native)
+        run: |
+          moon check --target wasm-gc --deny-warn
+          moon check --target js --deny-warn
+          moon check --target native --deny-warn
+
+      - name: Test core library and CLI
+        run: |
+          moon test -p zhangsan2000w-art/filament-calc --target wasm-gc --release --deny-warn
+          moon test -p zhangsan2000w-art/filament-calc --target js --release --deny-warn
+          moon test -p zhangsan2000w-art/filament-calc --target native --release --deny-warn
+          moon test -p zhangsan2000w-art/filament-calc/cmd/filament-calc --target js --release --deny-warn
+
+      - name: Test independent consumer example
+        run: |
+          moon -C examples/consumer test --target wasm-gc --release --deny-warn
+          moon -C examples/consumer test --target js --release --deny-warn
+
+      - name: Smoke-test CLI entrypoints
+        run: |
+          moon run src/cmd/filament-calc --target js --release -- --demo
+          moon run src/cmd/filament-calc --target js --release -- --list-materials
+          moon run src/cmd/filament-calc --target js --release -- --remaining 400 --model 38 --price 69 --margin 10 --json
+          moon run src/cmd/filament-calc --target js --release -- --model 38 --price 69 --batch 25
+
+      - name: Verify publishable package file list
+        run: moon package --list
