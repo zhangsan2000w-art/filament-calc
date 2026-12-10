@@ -11,6 +11,7 @@ struct CliOptions {
   margin_percent : Double
   extra_waste_g : Double
   batch_count : Int32?
+  parts : Array[@lib.IterationPart]?
   lang : String
   json : Bool
   demo : Bool
@@ -32,6 +33,7 @@ fn default_options() -> CliOptions {
     margin_percent: 10.0,
     extra_waste_g: 0.0,
     batch_count: None,
+    parts: None,
     lang: "zh",
     json: false,
     demo: false,
@@ -124,6 +126,57 @@ fn parse_margin_percent(raw : String) -> Double? {
 }
 
 ///|
+fn split_char(text : String, sep : Char) -> Array[String] {
+  let out : Array[String] = []
+  let buf = StringBuilder()
+  for ch in text {
+    if ch == sep {
+      out.push(buf.to_string())
+      buf.reset()
+    } else {
+      buf.write_char(ch)
+    }
+  }
+  out.push(buf.to_string())
+  out
+}
+
+///|
+fn parse_parts_spec(raw : String) -> Result[Array[@lib.IterationPart], String] {
+  let trimmed = raw.trim().to_owned()
+  if trimmed.length() == 0 {
+    return Err(
+      "--parts requires at least one part weight (e.g. 22,16,4 or top:22,bottom:16)",
+    )
+  }
+  let tokens = split_char(trimmed, ',')
+  let out : Array[@lib.IterationPart] = []
+  let mut idx = 1
+  for token in tokens {
+    let item = token.trim().to_owned()
+    if item.length() == 0 {
+      return Err("--parts contains an empty entry")
+    }
+    let pieces = split_char(item, ':')
+    let (label, weight_text) = if pieces.length() == 1 {
+      ("Part #\{idx}", pieces[0].trim().to_owned())
+    } else if pieces.length() == 2 {
+      let lbl = pieces[0].trim().to_owned()
+      let final_lbl = if lbl.length() == 0 { "Part #\{idx}" } else { lbl }
+      (final_lbl, pieces[1].trim().to_owned())
+    } else {
+      return Err("invalid part entry in --parts: \{item}")
+    }
+    match parse_non_negative_double(weight_text) {
+      Some(w) if w > 0.0 => out.push({ label, weight_g: w, })
+      _ => return Err("part weight must be a positive number: \{item}")
+    }
+    idx = idx + 1
+  }
+  Ok(out)
+}
+
+///|
 fn option_value(
   args : Array[String],
   index : Int32,
@@ -154,6 +207,7 @@ fn parse_args(args : Array[String]) -> Result[CliOptions, String] {
   let mut margin_percent = d.margin_percent
   let mut extra_waste_g = d.extra_waste_g
   let mut batch_count = d.batch_count
+  let mut parts = d.parts
   let mut lang = d.lang
   let mut json = d.json
   let mut demo = d.demo
@@ -295,6 +349,16 @@ fn parse_args(args : Array[String]) -> Result[CliOptions, String] {
         None => return Err("\{arg} requires a positive integer")
       }
       i = i + 2
+    } else if arg == "--parts" {
+      let val = match option_value(args, i, arg) {
+        Ok(v) => v
+        Err(e) => return Err(e)
+      }
+      match parse_parts_spec(val) {
+        Ok(parsed) => parts = Some(parsed)
+        Err(e) => return Err(e)
+      }
+      i = i + 2
     } else {
       return Err("unknown option: \{arg}")
     }
@@ -311,6 +375,7 @@ fn parse_args(args : Array[String]) -> Result[CliOptions, String] {
     margin_percent,
     extra_waste_g,
     batch_count,
+    parts,
     lang,
     json,
     demo,
@@ -358,10 +423,10 @@ fn render_help() -> String {
     "  --demo                  运行拓竹 A1 鼠标外壳打样演示（默认无参时运行）\n",
   )
   buf.write_string(
-    "  --list-materials        列出内置材料预设表 (PLA/PETG/ABS/TPU)\n",
+    "  --list-materials        列出内置材料预设表 (PLA/PETG/ABS/TPU/PLA-CF/PETG-HF/ASA)\n",
   )
   buf.write_string(
-    "  -m, --material NAME     材料预设: PLA | PETG | ABS | TPU (默认: PLA)\n",
+    "  -m, --material NAME     材料预设: PLA | PETG | ABS | TPU | PLA-CF | PETG-HF | ASA (默认: PLA)\n",
   )
   buf.write_string("  --density G_CM3         自定义材料密度 (g/cm³)\n")
   buf.write_string(
@@ -389,6 +454,9 @@ fn render_help() -> String {
   buf.write_string(
     "  --batch N               批量打样规划模式：计算打印 N 件的总耗材与卷数\n",
   )
+  buf.write_string(
+    "  --parts W1,W2,...       多零件迭代规划模式（如 22,16,4 或 top:22,bottom:16,wheel:4）\n",
+  )
   buf.write_string("  --lang zh|en            输出语言 (默认: zh)\n")
   buf.write_string("  --json                  以 JSON 格式输出结果\n")
   buf.write_string("  -h, --help              显示此帮助信息\n")
@@ -401,13 +469,20 @@ fn execute(options : CliOptions) -> Result[String, String] {
     return Ok(render_help())
   }
   if options.list_materials {
-    return Ok(@lib.format_materials_table_zh())
+    return Ok(
+      if options.lang == "en" {
+        @lib.format_materials_table_en()
+      } else {
+        @lib.format_materials_table_zh()
+      },
+    )
   }
   if options.demo &&
     options.gross_weight_g is None &&
     options.remaining_weight_g is None &&
     options.model_weight_g is None &&
-    options.batch_count is None {
+    options.batch_count is None &&
+    options.parts is None {
     let input = @lib.EstimateInput::bambu_a1_demo()
     match @lib.estimate(input) {
       Ok(est) => {
@@ -453,6 +528,47 @@ fn execute(options : CliOptions) -> Result[String, String] {
     None => 38.0
   }
   let margin_ratio = options.margin_percent / 100.0
+
+  match options.parts {
+    Some(part_list) => {
+      let (gross_g, tare_g) = match options.remaining_weight_g {
+        Some(net) => (net, 0.0)
+        None =>
+          match options.gross_weight_g {
+            Some(g) => (g, options.tare_weight_g)
+            None => (650.0, options.tare_weight_g)
+          }
+      }
+      match
+        @lib.plan_iterations(
+          mat,
+          part_list,
+          gross_g,
+          tare_g,
+          options.price_per_kg,
+          margin_ratio~,
+          extra_waste_per_part_g=options.extra_waste_g,
+        ) {
+        Ok(plan) =>
+          if options.json {
+            return Ok(@lib.format_iteration_plan_json(plan))
+          } else if options.lang == "en" {
+            return Ok(@lib.format_iteration_plan_en(plan))
+          } else {
+            return Ok(@lib.format_iteration_plan_zh(plan))
+          }
+        Err(err) =>
+          return Err(
+            if options.lang == "en" {
+              @lib.format_error_en(err)
+            } else {
+              @lib.format_error_zh(err)
+            },
+          )
+      }
+    }
+    None => ()
+  }
 
   match options.batch_count {
     Some(count) =>

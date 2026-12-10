@@ -10,6 +10,8 @@ pub fn can_finish_next_iteration(Double, Double) -> Result[Bool, @filament-calc.
 
 pub fn compare_materials_for_shell(Double, Double, Double) -> Array[(String, Int32, Double)]
 
+pub fn plan_mouse_assembly_pla_cf(Double, Double) -> Result[@filament-calc.IterationPlan, @filament-calc.CalcError]
+
 // Errors
 
 // Types and methods

@@ -24,3 +24,16 @@ test "consumer checks next Bambu A1 iteration readiness" {
     Err(_) => @test.fail("expected insufficient but valid spool")
   }
 }
+
+///|
+test "consumer plans multi-part PLA-CF mouse assembly" {
+  match plan_mouse_assembly_pla_cf(650.0, 129.0) {
+    Ok(plan) => {
+      @test.assert_eq(plan.material_name, "PLA-CF")
+      @test.assert_eq(plan.part_count, 3)
+      assert_true(plan.enough_filament)
+      @test.assert_eq(plan.spools_needed, 1)
+    }
+    Err(_) => @test.fail("expected valid PLA-CF assembly plan")
+  }
+}

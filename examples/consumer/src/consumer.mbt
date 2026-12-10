@@ -44,3 +44,26 @@ pub fn can_finish_next_iteration(
   }
   @fc.can_print_count(net, model_weight_g, printer.default_margin_ratio, 1)
 }
+
+///|
+/// Plan a complete multi-part mouse-shell assembly (top shell + bottom shell + wheel bracket)
+/// using Bambu PLA-CF on a weighed spool.
+pub fn plan_mouse_assembly_pla_cf(
+  gross_weight_g : Double,
+  price_per_kg : Double,
+) -> Result[@fc.IterationPlan, @fc.CalcError] {
+  let printer = @fc.printer_bambu_a1()
+  let parts : Array[@fc.IterationPart] = [
+    { label: "Top Shell", weight_g: 22.0, },
+    { label: "Bottom Shell", weight_g: 16.0, },
+    { label: "Wheel Bracket", weight_g: 4.0, },
+  ]
+  @fc.plan_iterations(
+    @fc.material_pla_cf(),
+    parts,
+    gross_weight_g,
+    printer.default_spool.tare_weight_g,
+    price_per_kg,
+    margin_ratio=printer.default_margin_ratio,
+  )
+}

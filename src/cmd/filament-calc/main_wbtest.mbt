@@ -85,3 +85,45 @@ test "invalid flags and gross < tare surface clean errors" {
     Err(msg) => @test.fail(msg)
   }
 }
+
+///|
+test "CLI --parts mode supports bare weights, named parts, json, and PLA-CF" {
+  match
+    parse_args([
+      "--material", "PLA-CF", "--gross", "650", "--tare", "250", "--price", "129",
+      "--parts", "22,16,4",
+    ]) {
+    Ok(opts) =>
+      match execute(opts) {
+        Ok(out) => {
+          assert_true(out.contains("PLA-CF"))
+          assert_true(out.contains("共 3 件"))
+          assert_true(out.contains("42.0g"))
+          assert_true(out.contains("足够打完本组迭代"))
+        }
+        Err(msg) => @test.fail(msg)
+      }
+    Err(msg) => @test.fail(msg)
+  }
+  match
+    parse_args([
+      "--material", "PETG-HF", "--remaining", "400", "--parts", "top:22,bottom:16,wheel:4",
+      "--json",
+    ]) {
+    Ok(opts) =>
+      match execute(opts) {
+        Ok(out) => {
+          assert_true(out.contains("\"material\": \"PETG-HF\""))
+          assert_true(out.contains("\"label\": \"top\""))
+          assert_true(out.contains("\"total_raw_weight_g\": 42.00"))
+          assert_true(out.contains("\"enough_filament\": true"))
+        }
+        Err(msg) => @test.fail(msg)
+      }
+    Err(msg) => @test.fail(msg)
+  }
+  match parse_args(["--parts", "22,0,4"]) {
+    Err(msg) => assert_true(msg.contains("positive number"))
+    Ok(_) => @test.fail("expected error for zero part weight")
+  }
+}
