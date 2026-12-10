@@ -1,0 +1,183 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "zhangsan2000w-art/filament-calc"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const DEFAULT_DIAMETER_MM : Double = 1.75
+
+pub const PI : Double = 3.141592653589793
+
+pub const WIDE_DIAMETER_MM : Double = 2.85
+
+pub fn builtin_materials() -> Array[MaterialSpec]
+
+pub fn can_print_count(Double, Double, Double, Int32, extra_waste_g? : Double) -> Result[Bool, CalcError]
+
+pub fn cross_section_cm2(Double) -> Result[Double, CalcError]
+
+pub fn cross_section_mm2(Double) -> Result[Double, CalcError]
+
+pub fn effective_weight_g(Double, Double, extra_waste_g? : Double) -> Result[Double, CalcError]
+
+pub fn estimate(EstimateInput) -> Result[PrintEstimate, CalcError]
+
+pub fn estimate_from_net(MaterialSpec, Double, Double, Double, margin_ratio? : Double, extra_waste_per_print_g? : Double) -> Result[PrintEstimate, CalcError]
+
+pub fn format_error_en(CalcError) -> String
+
+pub fn format_error_zh(CalcError) -> String
+
+pub fn format_estimate_en(PrintEstimate, currency? : String) -> String
+
+pub fn format_estimate_json(PrintEstimate) -> String
+
+pub fn format_estimate_zh(PrintEstimate, currency? : String) -> String
+
+pub fn format_fixed(Double, Int32) -> String
+
+pub fn format_materials_table_zh() -> String
+
+pub fn grams_per_meter(MaterialSpec) -> Result[Double, CalcError]
+
+pub fn length_per_kg_m(MaterialSpec) -> Result[Double, CalcError]
+
+pub fn length_to_weight_g(Double, MaterialSpec) -> Result[Double, CalcError]
+
+pub fn material_abs() -> MaterialSpec
+
+pub fn material_by_name(String) -> Result[MaterialSpec, CalcError]
+
+pub fn material_custom(String, Double, diameter_mm? : Double) -> Result[MaterialSpec, CalcError]
+
+pub fn material_petg() -> MaterialSpec
+
+pub fn material_pla() -> MaterialSpec
+
+pub fn material_tpu() -> MaterialSpec
+
+pub fn max_printable_count(Double, Double, Double, extra_waste_g? : Double) -> Result[Int32, CalcError]
+
+pub fn net_weight_from_spool(Double, Double) -> Result[Double, CalcError]
+
+pub fn net_weight_from_spool_clamped(Double, Double) -> Result[Double, CalcError]
+
+pub fn plan_batch(MaterialSpec, Double, Int32, Double, margin_ratio? : Double, extra_waste_per_print_g? : Double, spool_net_weight_g? : Double) -> Result[BatchPlan, CalcError]
+
+pub fn printer_bambu_a1() -> PrinterPreset
+
+pub fn spool_bambu_reusable() -> SpoolPreset
+
+pub fn spool_cardboard() -> SpoolPreset
+
+pub fn spool_generic_plastic() -> SpoolPreset
+
+pub fn unit_cost(Double, Double) -> Result[Double, CalcError]
+
+pub fn weight_to_length_m(Double, MaterialSpec) -> Result[Double, CalcError]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct BatchPlan {
+  material_name : String
+  count : Int32
+  total_raw_weight_g : Double
+  total_effective_weight_g : Double
+  total_effective_length_m : Double
+  total_raw_cost : Double
+  total_effective_cost : Double
+  spools_needed : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CalcError {
+  InvalidDensity(Double)
+  InvalidDiameter(Double)
+  NegativeWeight(String, Double)
+  NegativePrice(Double)
+  InvalidMargin(Double)
+  NonPositiveModelWeight(Double)
+  EmptySpoolExceedsGross(Double, Double)
+  NonPositiveCount(Int32)
+  InvalidSpoolCapacity(Double)
+  UnknownMaterial(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EstimateInput {
+  material : MaterialSpec
+  gross_weight_g : Double
+  tare_weight_g : Double
+  model_weight_g : Double
+  price_per_kg : Double
+  margin_ratio : Double
+  extra_waste_per_print_g : Double
+}
+pub fn EstimateInput::bambu_a1_demo() -> Self
+pub fn EstimateInput::new(MaterialSpec, Double, Double, Double, tare_weight_g? : Double, margin_ratio? : Double, extra_waste_per_print_g? : Double) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MaterialKind {
+  PLA
+  PETG
+  ABS
+  TPU
+  Custom(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MaterialSpec {
+  name : String
+  kind : MaterialKind
+  density_g_cm3 : Double
+  diameter_mm : Double
+}
+pub fn MaterialSpec::with_diameter(Self, Double) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PrintEstimate {
+  material_name : String
+  diameter_mm : Double
+  density_g_cm3 : Double
+  grams_per_meter : Double
+  gross_weight_g : Double
+  tare_weight_g : Double
+  net_weight_g : Double
+  remaining_length_m : Double
+  model_weight_g : Double
+  effective_model_weight_g : Double
+  price_per_kg : Double
+  unit_cost : Double
+  effective_unit_cost : Double
+  margin_ratio : Double
+  extra_waste_per_print_g : Double
+  max_printable_count : Int32
+  can_print : Bool
+  shortage_for_one_g : Double
+  leftover_after_max_g : Double
+  full_spool_count : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PrinterPreset {
+  name : String
+  filament_diameter_mm : Double
+  default_margin_ratio : Double
+  purge_waste_g : Double
+  default_spool : SpoolPreset
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SpoolPreset {
+  name : String
+  tare_weight_g : Double
+  nominal_net_weight_g : Double
+}
+
+// Type aliases
+
+// Traits
