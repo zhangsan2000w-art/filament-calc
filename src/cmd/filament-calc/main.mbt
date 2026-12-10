@@ -71,7 +71,14 @@ fn parse_non_negative_double(raw : String) -> Double? {
   if !seen_digit {
     None
   } else {
-    Some(int_part + frac_part)
+    let value = int_part + frac_part
+    // A very long digit string can accumulate to +/-Infinity; reject it here so
+    // callers surface a clean parse error instead of leaking a non-finite value.
+    if value - value != 0.0 {
+      None
+    } else {
+      Some(value)
+    }
   }
 }
 

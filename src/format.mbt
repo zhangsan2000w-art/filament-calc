@@ -10,13 +10,28 @@ fn pow10_i64(decimals : Int32) -> Int64 {
 }
 
 ///|
+/// Largest magnitude whose fixed-point scaling (`value * 10^decimals`, up to
+/// `10^6`) is still guaranteed to fit in `Int64` without saturating. Beyond it
+/// `format_fixed` falls back to the plain decimal string.
+const MAX_FIXED_MAGNITUDE : Double = 9.0e18
+
+///|
 /// Format a finite `Double` with a fixed number of decimal places (half-away-from-zero).
+/// Non-finite inputs and magnitudes whose scaled value would overflow `Int64`
+/// fall back to the plain decimal string.
 pub fn format_fixed(value : Double, decimals : Int32) -> String {
   let d = if decimals < 0 { 0 } else if decimals > 6 { 6 } else { decimals }
+  if !is_finite(value) {
+    return value.to_string()
+  }
   let neg = value < 0.0
   let abs_val = if neg { -value } else { value }
   let scale_i64 = pow10_i64(d)
-  let scaled = (abs_val * scale_i64.to_double() + 0.5).to_int64()
+  let scaled_double = abs_val * scale_i64.to_double()
+  if scaled_double >= MAX_FIXED_MAGNITUDE {
+    return value.to_string()
+  }
+  let scaled = (scaled_double + 0.5).to_int64()
   let int_part = scaled / scale_i64
   let frac_part = scaled % scale_i64
   let sign = if neg && scaled != 0L { "-" } else { "" }
@@ -39,6 +54,9 @@ pub fn format_fixed(value : Double, decimals : Int32) -> String {
 
 ///|
 fn format_compact_weight(value : Double) -> String {
+  if !is_finite(value) || value.abs() >= MAX_FIXED_MAGNITUDE {
+    return value.to_string()
+  }
   let rounded = (value + 0.5).to_int64().to_double()
   if (value - rounded).abs() < 1.0e-6 {
     format_fixed(value, 0)
