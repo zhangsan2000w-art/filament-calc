@@ -15,7 +15,8 @@ FilamentCalc answers all of them at once, and ships a reusable, strongly typed M
 - **Per-part cost estimation**: net filament cost per sliced part from model weight and filament price (CNY/kg), with and without waste margin
 - **Printable count with conservative estimates**: floor-based count using support/waste margin ratio and per-print fixed purge-tower waste, plus the shortage in grams when less than one part remains
 - **Batch prototyping planner**: from a planned part count, derives total filament weight, total length, estimated total cost, and how many 1kg spools to prepare
-- **Built-in presets**: PLA / PETG / ABS / TPU densities, common spool tare weights (Bambu reusable spool 250g / cardboard spool 180g / generic plastic spool 220g), and Bambu Lab A1 defaults
+- **Multi-part iteration ledger**: evaluates an entire multi-component print session (e.g., mouse top shell 22g + bottom shell 16g + wheel bracket 4g) for total filament, cost, spool sufficiency, and leftover mass/length
+- **Built-in standard & engineering presets**: PLA / PETG / ABS / TPU plus PLA-CF / PETG-HF / ASA densities, common spool tare weights (Bambu reusable spool 250g / cardboard spool 180g / generic plastic spool 220g), and Bambu Lab A1 defaults
 - **Multiple output formats**: built-in Chinese report, English report, and zero-dependency JSON output
 
 ## Material Presets (1.75mm diameter)
@@ -26,6 +27,9 @@ FilamentCalc answers all of them at once, and ships a reusable, strongly typed M
 | PETG | 1.27 | 3.05 | ~327 |
 | ABS  | 1.04 | 2.50 | ~400 |
 | TPU  | 1.21 | 2.91 | ~344 |
+| PLA-CF | 1.29 | 3.10 | ~322 |
+| PETG-HF | 1.28 | 3.08 | ~325 |
+| ASA  | 1.07 | 2.57 | ~389 |
 
 ## Toolchain & Target Backends
 
@@ -80,6 +84,10 @@ moon run src/cmd/filament-calc --target js --release -- \
 # Batch prototyping plan (e.g. 25 mouse-shell iterations)
 moon run src/cmd/filament-calc --target js --release -- \
   --material PLA --model 38 --price 69 --batch 25
+
+# Multi-part iteration ledger (e.g. PLA-CF top shell 22g + bottom shell 16g + wheel bracket 4g)
+moon run src/cmd/filament-calc --target js --release -- \
+  --material PLA-CF --gross 650 --tare 250 --price 129 --parts top:22,bottom:16,wheel:4 --lang en
 
 # Show the built-in material preset table and full help
 moon run src/cmd/filament-calc --target js --release -- --list-materials
@@ -151,6 +159,7 @@ filament-calc/
 │   ├── format.mbt                 # Chinese/English reports, material table, and JSON formatting
 │   ├── calc_wbtest.mbt            # Core library unit tests and boundary coverage
 │   ├── edge_cases_wbtest.mbt      # Floating-point edge-case and invariant regression tests
+│   ├── iterations_wbtest.mbt      # Engineering filament presets and multi-part iteration ledger tests
 │   ├── pkg.generated.mbti         # Public API snapshot
 │   └── cmd/filament-calc/         # CLI executable demo and its tests
 ├── examples/consumer/             # Independent external consumer example module
@@ -164,5 +173,5 @@ The author owns a Bambu Lab A1 and is iterating on mouse-shell prototypes for a 
 ## Originality & Open-Source Statement
 
 - This is a **100% original MoonBit project** — not a port, with no third-party code dependencies.
-- Material density and diameter values are commonly published industry figures (PLA 1.24 g/cm³, PETG 1.27 g/cm³, ABS 1.04 g/cm³, TPU 1.21 g/cm³, 1.75mm diameter); the formulas are basic geometry and density conversion.
+- Material density and diameter values are commonly published industry figures (PLA 1.24 g/cm³, PETG 1.27 g/cm³, ABS 1.04 g/cm³, TPU 1.21 g/cm³, PLA-CF 1.29 g/cm³, PETG-HF 1.28 g/cm³, ASA 1.07 g/cm³, 1.75mm diameter); the formulas are basic geometry and density conversion.
 - License: [MIT License](LICENSE).

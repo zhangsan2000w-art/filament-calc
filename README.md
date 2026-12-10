@@ -15,7 +15,8 @@ FilamentCalc 把这几笔账一次算清，同时提供可复用的强类型 Moo
 - **单件成本估算**：按模型切片克重与线材单价（元/kg）计算单件净耗材成本及含余量实际成本
 - **可打个数与保守估算**：支持按支撑/废料余量比例与单次固定擦料塔损耗向下取整估算，并给出不足一件时的缺口克重
 - **批量打样规划**：按计划打样件数反算总耗材克重、总长度、预估总成本及需准备的 1kg 料卷数
-- **内置常用预设**：内置 PLA / PETG / ABS / TPU 密度、常见空轴重（拓竹复用料盘 250g / 纸盘 180g / 通用塑料盘 220g）及拓竹 A1 默认参数
+- **多零件迭代账本**：按单轮打样包含的多个组件（如上盖 `22g` + 底壳 `16g` + 滚轮架 `4g`）一次核算总耗材、总成本、是否够打与打完剩余量
+- **内置常用与工程耗材预设**：内置 PLA / PETG / ABS / TPU 以及 PLA-CF / PETG-HF / ASA 密度、常见空轴重（拓竹复用料盘 250g / 纸盘 180g / 通用塑料盘 220g）及拓竹 A1 默认参数
 - **多格式输出**：内置中文报告、英文报告与零依赖 JSON 输出
 
 ## 材料预设（1.75mm 线径）
@@ -26,6 +27,9 @@ FilamentCalc 把这几笔账一次算清，同时提供可复用的强类型 Moo
 | PETG | 1.27 | 3.05 | 约 327 |
 | ABS  | 1.04 | 2.50 | 约 400 |
 | TPU  | 1.21 | 2.91 | 约 344 |
+| PLA-CF | 1.29 | 3.10 | 约 322 |
+| PETG-HF | 1.28 | 3.08 | 约 325 |
+| ASA  | 1.07 | 2.57 | 约 389 |
 
 ## 工具链与目标后端
 
@@ -80,6 +84,10 @@ moon run src/cmd/filament-calc --target js --release -- \
 # 批量打样规划（例如需要迭代打印 25 个鼠标外壳）
 moon run src/cmd/filament-calc --target js --release -- \
   --material PLA --model 38 --price 69 --batch 25
+
+# 多零件打样迭代账本（如 PLA-CF 鼠标上盖 22g + 底壳 16g + 滚轮架 4g）
+moon run src/cmd/filament-calc --target js --release -- \
+  --material PLA-CF --gross 650 --tare 250 --price 129 --parts top:22,bottom:16,wheel:4
 
 # 查看内置材料预设表与完整帮助
 moon run src/cmd/filament-calc --target js --release -- --list-materials
@@ -151,6 +159,7 @@ filament-calc/
 │   ├── format.mbt                 # 中英文报告、材料表与 JSON 格式化
 │   ├── calc_wbtest.mbt            # 核心库单元测试与边界值覆盖
 │   ├── edge_cases_wbtest.mbt      # 浮点边界与不变量回归测试
+│   ├── iterations_wbtest.mbt      # 工程耗材预设与多零件迭代账本测试
 │   ├── pkg.generated.mbti         # 公开 API 接口快照
 │   └── cmd/filament-calc/         # CLI 可执行演示及其测试
 ├── examples/consumer/             # 独立外部消费者示例模块
@@ -164,5 +173,5 @@ filament-calc/
 ## 原创性与开源声明
 
 - 本项目为 **100% 原创 MoonBit 项目**，非移植项目，无第三方代码依赖。
-- 材料密度与线径参数为行业公开通用数值（PLA 1.24 g/cm³、PETG 1.27 g/cm³、ABS 1.04 g/cm³、TPU 1.21 g/cm³，线径 1.75mm），计算公式为基础几何与密度换算。
+- 材料密度与线径参数为行业公开通用数值（PLA 1.24 g/cm³、PETG 1.27 g/cm³、ABS 1.04 g/cm³、TPU 1.21 g/cm³、PLA-CF 1.29 g/cm³、PETG-HF 1.28 g/cm³、ASA 1.07 g/cm³，线径 1.75mm），计算公式为基础几何与密度换算。
 - 许可证：[MIT License](LICENSE)。

@@ -16,7 +16,7 @@
 
 | 证据 | 位置 |
 |------|------|
-| 11 个 `.mbt` 源文件、共 2235 行 MoonBit 代码（不含构建产物） | `src/`、`src/cmd/filament-calc/`、`examples/consumer/src/` |
+| 12 个 `.mbt` 源文件、共 2910 行 MoonBit 代码（不含构建产物） | `src/`、`src/cmd/filament-calc/`、`examples/consumer/src/` |
 | 现代 `moon.mod` / `moon.pkg` DSL（无 `*.json` 清单） | `moon.mod`、`src/moon.pkg` |
 | 新语法 `#derive(Eq, @debug.Debug)`、`StringBuilder()`、`@test.assert_eq` | `src/types.mbt`、`src/*_wbtest.mbt` |
 | 核心库零外部依赖（仅 `moonbitlang/core`） | `src/moon.pkg`、`src/pkg.generated.mbti` |
@@ -25,12 +25,12 @@
 ### 2. 工作有效 ✅
 
 - 解决真实问题：拓竹 A1 鼠标外壳多轮打样的耗材余量 / 成本 / 可打个数估算（`README.md` 「项目背景」）。
-- 库优先：全部计算逻辑在核心库公开 API（33 个公开函数、3 个类型方法、8 个公开类型，见 `src/pkg.generated.mbti`），CLI 与 `examples/consumer` 仅为调用方。
+- 库优先：全部计算逻辑在核心库公开 API（42 个公开函数、3 个类型方法、10 个公开类型，见 `src/pkg.generated.mbti`），CLI 与 `examples/consumer` 仅为调用方。
 - 测试实测（2026-12-10，全部通过、0 警告）：
-  - 核心库 `wasm-gc` / `js` / `native`：**17/17 passed**（各后端）
-  - CLI `js`：**10/10 passed**
-  - 独立消费者模块 `wasm-gc` / `js`：**29/29 passed**（各后端，含依赖库测试）
-- 覆盖浮点边界（NaN/Infinity/Int64 溢出回退）、重量↔长度往返不变量、CLI 解析回归（`src/edge_cases_wbtest.mbt`、`src/cmd/filament-calc/edge_cases_wbtest.mbt`）。
+  - 核心库 `wasm-gc` / `js` / `native`：**22/22 passed**（各后端）
+  - CLI `js`：**11/11 passed**
+  - 独立消费者模块 `wasm-gc` / `js`：**36/36 passed**（各后端，含依赖库测试）
+- 覆盖工程耗材预设（`PLA-CF`/`PETG-HF`/`ASA`）、多零件打样迭代账本（`src/iterations_wbtest.mbt`）、浮点边界（NaN/Infinity/Int64 溢出回退）、重量↔长度往返不变量与 CLI 解析回归（`src/edge_cases_wbtest.mbt`、`src/cmd/filament-calc/edge_cases_wbtest.mbt`）。
 
 ### 3. 仓库公开 ✅
 
@@ -44,7 +44,7 @@
 |------|------|
 | MIT License 全文 | `LICENSE`（GitHub API 识别 `spdx_id: MIT`） |
 | 100% 原创声明、非移植、无第三方代码 | `README.md` / `README.en.md` 「原创性与开源声明」 |
-| 行业公开参数（PLA/PETG/ABS/TPU 密度、1.75mm 线径）已标注来源性质 | `README.md` 同节 |
+| 行业公开参数（PLA/PETG/ABS/TPU/PLA-CF/PETG-HF/ASA 密度、1.75mm 线径）已标注来源性质 | `README.md` 同节 |
 | 模块清单声明 `license = "MIT"` | `moon.mod`、`examples/consumer/moon.mod` |
 
 ### 5. 能够运行 ✅
@@ -54,10 +54,11 @@
 ```text
 moon fmt && moon info                                        → OK
 moon check --target wasm-gc|js|native --deny-warn            → OK ×3
-moon test -p …filament-calc --target wasm-gc|js|native       → 17/17 ×3
-moon test -p …filament-calc/cmd/filament-calc --target js    → 10/10
-moon -C examples/consumer test --target wasm-gc|js           → 29/29 ×2
+moon test -p …filament-calc --target wasm-gc|js|native       → 22/22 ×3
+moon test -p …filament-calc/cmd/filament-calc --target js    → 11/11
+moon -C examples/consumer test --target wasm-gc|js           → 36/36 ×2
 moon run src/cmd/filament-calc --target js --release -- --demo → OK
+moon run src/cmd/filament-calc --target js --release -- --parts top:22,bottom:16,wheel:4 → OK
 ```
 
 `--demo` 实测输出（与 README 样例一致）：
