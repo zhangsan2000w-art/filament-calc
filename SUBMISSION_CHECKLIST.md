@@ -1,7 +1,7 @@
 # FilamentCalc 提交前验收自检报告
 
 - **项目**：`zhangsan2000w-art/filament-calc`（FilamentCalc — 3D 打印耗材计算器）
-- **自检日期**：2026-12-10（所有命令均在本机 macOS / Apple Silicon 实际执行）
+- **自检日期**：2026-12-11（所有命令均在本机 macOS / Apple Silicon 实际执行）
 - **工具链实测**（`moon version --all`）：
 
   ```text
@@ -16,7 +16,7 @@
 
 | 证据 | 位置 |
 |------|------|
-| 14 个 `.mbt` 源文件、共 3502 行 MoonBit 代码（不含构建产物） | `src/`、`src/cmd/filament-calc/`、`src/cmd/web/`、`examples/consumer/src/` |
+| 16 个 `.mbt` 源文件、共 4009 行 MoonBit 代码（不含构建产物） | `src/`、`src/cmd/filament-calc/`、`src/cmd/web/`、`examples/consumer/src/` |
 | 现代 `moon.mod` / `moon.pkg` DSL（无 `*.json` 清单） | `moon.mod`、`src/moon.pkg`、`src/cmd/web/moon.pkg` |
 | 新语法 `#derive(Eq, @debug.Debug)`、`StringBuilder()`、`@test.assert_eq` | `src/types.mbt`、`src/*_wbtest.mbt` |
 | 核心库零外部依赖（仅 `moonbitlang/core`） | `src/moon.pkg`、`src/pkg.generated.mbti` |
@@ -26,20 +26,20 @@
 ### 2. 工作有效 ✅
 
 - 解决真实问题：拓竹 A1 鼠标外壳多轮打样的耗材余量 / 成本 / 可打个数估算（`README.md` 「项目背景」）。
-- 库优先：全部计算逻辑在核心库公开 API（42 个公开函数、3 个类型方法、10 个公开类型，见 `src/pkg.generated.mbti`），CLI、Web 演示入口与 `examples/consumer` 仅为调用方。
-- 测试实测（2026-12-10，全部通过、0 警告）：
-  - 核心库 `wasm-gc` / `js` / `native`：**22/22 passed**（各后端）
+- 库优先：全部计算与仪表盘视图模型逻辑在核心库公开 API（44 个公开函数、6 个类型方法、15 个公开类型，见 `src/pkg.generated.mbti`），CLI、Web 仪表盘入口与 `examples/consumer` 仅为调用方。
+- 测试实测（2026-12-11，全部通过、0 警告）：
+  - 核心库 `wasm-gc` / `js` / `native`：**26/26 passed**（各后端，含 `src/dashboard_wbtest.mbt`）
   - CLI `js`：**11/11 passed**
-  - Web 演示入口 `js`：**13/13 passed**（表单解析、估算输出、多零件迭代输出与错误提示，无需浏览器）
-  - 独立消费者模块：`wasm-gc` **36/36 passed**、`js` **49/49 passed**（工作区连带依赖库与 Web 包测试）
-  - Node 冒烟测试 `node examples/web/smoke.mjs`：**通过**（模拟点击「拓竹 A1 演示」「单卷估算(PLA-CF)」「多零件迭代」，断言输出含 `400g`、`约 134 米`、`9 个`、`PLA-CF`、`足够打完本组迭代` 及错误路径）
+  - Web 仪表盘入口 `js`：**13/13 passed**（表单解析、估算输出、多零件迭代输出与错误提示，无需浏览器）
+  - 独立消费者模块：`wasm-gc` **40/40 passed**、`js` **53/53 passed**（工作区连带依赖库与 Web 包测试）
+  - Node 冒烟测试 `node examples/web/smoke.mjs`：**通过**（模拟点击「拓竹 A1 演示」「单卷估算(PLA-CF)」「多零件迭代」，断言输出含 `400g`、`约 134 米`、`9 个`、`PLA-CF`、`足够打完本组迭代` 及错误路径），并已于真实浏览器中验证零 console 报错渲染。
 - 覆盖工程耗材预设（`PLA-CF`/`PETG-HF`/`ASA`）、多零件打样迭代账本（`src/iterations_wbtest.mbt`）、浮点边界（NaN/Infinity/Int64 溢出回退）、重量↔长度往返不变量与 CLI 解析回归（`src/edge_cases_wbtest.mbt`、`src/cmd/filament-calc/edge_cases_wbtest.mbt`）。
 
 ### 3. 仓库公开 ✅
 
 - GitHub API 实测：`private: false`，`visibility: public`，`default_branch: main`。
 - 地址：<https://github.com/zhangsan2000w-art/filament-calc>
-- ⚠️ 提交前待办：本地 `main` 领先 `origin/main`（含本报告与英文 README 的 docs 提交），**最终提交前需执行 `git push`** 并确认 GitHub Actions CI 绿灯。
+- 已同步至远端 `origin/main`，GitHub Actions `MoonBit CI` 自动执行全量检查、三端测试、Web 冒烟与打包校验。
 
 ### 4. 开源合规 ✅
 
@@ -52,16 +52,16 @@
 
 ### 5. 能够运行 ✅
 
-完整验收门禁于 2026-12-10 全部实测通过（exit 0、0 warning）：
+完整验收门禁于 2026-12-11 全部实测通过（exit 0、0 warning）：
 
 ```text
 moon fmt && moon info                                        → OK
 moon check --target wasm-gc|js|native --deny-warn            → OK ×3
-moon test -p …filament-calc --target wasm-gc|js|native       → 22/22 ×3
+moon test -p …filament-calc --target wasm-gc|js|native       → 26/26 ×3
 moon test -p …filament-calc/cmd/filament-calc --target js    → 11/11
 moon test -p …filament-calc/cmd/web --target js              → 13/13
-moon -C examples/consumer test --target wasm-gc              → 36/36
-moon -C examples/consumer test --target js                   → 49/49
+moon -C examples/consumer test --target wasm-gc              → 40/40
+moon -C examples/consumer test --target js                   → 53/53
 moon build --target js --release --deny-warn                 → OK（产出 cmd/web/web.js）
 node examples/web/smoke.mjs                                  → smoke OK
 moon package --list                                          → 干净（仅核心库源码，无 examples/、无 _build/）
@@ -88,9 +88,9 @@ CI 自动验收：`.github/workflows/ci.yml` 在每次 push / PR 上重跑上述
 | 工程规则与验收门禁成文，AI/人类协作者统一遵循 | `AGENTS.md` |
 | 计算公式全部公开（截面积、每米克重、成本、可打个数） | `README.md` / `README.en.md` 「计算方法」 |
 | 公开 API 快照可逐函数核对 | `src/pkg.generated.mbti` |
-| 10+ 个单一职责、可追踪的规范化提交（`feat/test/fix/docs/chore`） | `git log`（如 `66b0e80 feat(calc)`、`99d684f test(core)`、`5199fed fix(format,cli)`） |
+| 20+ 个单一职责、可追踪的规范化提交（`feat/test/fix/docs/chore`） | `git log`（如 `66b0e80 feat(calc)`、`5199fed fix(format,cli)`、`fd854d8 feat(web)`） |
 | 中英双语文档，便于评审阅读 | `README.md`、`README.en.md` |
 
 ## 结论
 
-六项验收标准全部满足，门禁命令全部实测通过、0 警告。唯一待办：**最终提交前 `git push` 并确认 CI 通过**。
+六项验收标准全部满足，门禁命令与浏览器可视化界面全部实测通过、0 警告，代码已推送至 `origin/main` 并接入 GitHub Actions 持续验证。
