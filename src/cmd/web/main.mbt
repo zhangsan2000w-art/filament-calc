@@ -206,7 +206,7 @@ fn resolve_web_material(name : String) -> Result[@lib.MaterialSpec, String] {
 fn resolve_common_fields(
   form : WebForm,
 ) -> Result[(Double, Double, Double, Double, Double, Double), String] {
-  let tare_default = match field_or(form.tare, 250.0, "空轴重") {
+  let tare_default = match field_or(form.tare, 250.0, "料盘重量") {
     Ok(v) => v
     Err(msg) => return Err(msg)
   }
@@ -292,7 +292,17 @@ fn plan_parts(
     input.price_per_kg,
     margin_ratio=input.margin_ratio,
     extra_waste_per_part_g=input.extra_waste_per_print_g,
-  ).map_err(@lib.format_error_zh)
+  ).map_err(format_web_error)
+}
+
+///|
+fn format_web_error(err : @lib.CalcError) -> String {
+  let message = @lib.format_error_zh(err)
+  match err {
+    @lib.EmptySpoolExceedsGross(_, _) =>
+      message.replace(old="空轴重", new="料盘重量")
+    _ => message
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -597,7 +607,7 @@ fn refresh_dashboard(form : WebForm, parts_mode : Bool) -> Unit {
       }
       Err(err) => {
         render_spool(None, None, job)
-        show_report(Err(@lib.format_error_zh(err)))
+        show_report(Err(format_web_error(err)))
       }
     }
   }
@@ -682,6 +692,7 @@ fn init {
     )
     fill_demo()
     refresh()
+    js_set_attr("load-note", "hidden", "")
   }
 }
 

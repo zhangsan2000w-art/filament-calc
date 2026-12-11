@@ -3,7 +3,7 @@ fn run_estimate(form : WebForm) -> Result[String, String] {
   resolve_input(form).bind(fn(input) {
     @lib.estimate(input)
     .map(fn(estimate) { @lib.format_estimate_zh(estimate) })
-    .map_err(@lib.format_error_zh)
+    .map_err(format_web_error)
   })
 }
 
@@ -173,7 +173,7 @@ test "unknown material surfaces the core library error message" {
 ///|
 test "tare heavier than gross surfaces the core library validation error" {
   match run_estimate({ ..demo_form(), gross: "200", tare: "250", }) {
-    Err(msg) => assert_true(msg.contains("线轴总重"))
+    Err(msg) => assert_true(msg.contains("小于料盘重量"))
     Ok(_) => @test.fail("expected error for tare > gross")
   }
 }

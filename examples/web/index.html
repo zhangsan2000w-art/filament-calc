@@ -280,6 +280,7 @@
   <header class="intro">
     <h1>线材工作台</h1>
     <p>从料卷称重到零件打样，估算余量、成本与可打印数量。</p>
+    <p id="load-note">若材料下拉框为空，请在仓库根目录运行 <code>moon build --target js --release --deny-warn</code>，然后刷新页面。</p>
   </header>
 
   <section class="kpis" aria-label="线材估算概览">
@@ -322,14 +323,15 @@
           <input id="gross" inputmode="decimal" placeholder="650">
         </label>
         <label>
-          <span class="field-label">空轴重 <small>g</small></span>
-          <input id="tare" inputmode="decimal" placeholder="250">
+          <span class="field-label">料盘重量 <small>g</small></span>
+          <input id="tare" inputmode="decimal" placeholder="250" aria-describedby="tare-hint">
         </label>
-        <div class="tare-presets field-wide" role="group" aria-label="空轴重预设">
+        <div class="tare-presets field-wide" role="group" aria-label="料盘重量预设">
           <button type="button" id="tare-bambu" class="button preset"></button>
           <button type="button" id="tare-cardboard" class="button preset"></button>
           <button type="button" id="tare-plastic" class="button preset"></button>
         </div>
+        <p id="tare-hint" class="field-wide field-hint">填写空料盘本身的重量。总重减去料盘重量，得到剩余净重。</p>
         <label class="field-wide">
           <span class="field-label">剩余净重 <small>g · 选填</small></span>
           <input id="remaining" inputmode="decimal" placeholder="填写后以净重为准">
@@ -408,6 +410,6 @@
     </div>
   </div>
 </main>
-<script type="module" src="../../_build/js/release/build/zhangsan2000w-art/filament-calc/cmd/web/web.js"></script>
+<script defer src="../../_build/js/release/build/zhangsan2000w-art/filament-calc/cmd/web/web.js"></script>
 </body>
 </html>

@@ -19,7 +19,8 @@ _build/js/release/build/zhangsan2000w-art/filament-calc/cmd/web/web.js
 
 ## 本地静态服务器预览
 
-`index.html` 通过相对路径引用仓库根目录下的构建产物，因此需要从**仓库根目录**启动静态服务器：
+构建后可直接在浏览器打开 `examples/web/index.html`。如果通过 HTTP 预览，
+请从**仓库根目录**启动静态服务器，确保页面能通过相对路径找到构建产物。
 
 ```bash
 # 在仓库根目录执行（任选其一）
