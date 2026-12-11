@@ -38,6 +38,9 @@ jobs:
 
       - name: Test core library and CLI
         run: |
+          moon test -p zhangsan2000w-art/filament-calc/cmd/web --target js --release --deny-warn
+          moon build --target js --release --deny-warn
+          node examples/web/smoke.mjs
           moon test -p zhangsan2000w-art/filament-calc --target wasm-gc --release --deny-warn
           moon test -p zhangsan2000w-art/filament-calc --target js --release --deny-warn
           moon test -p zhangsan2000w-art/filament-calc --target native --release --deny-warn
