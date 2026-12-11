@@ -18,6 +18,8 @@ pub fn builtin_materials() -> Array[MaterialSpec]
 
 pub fn can_print_count(Double, Double, Double, Int32, extra_waste_g? : Double) -> Result[Bool, CalcError]
 
+pub fn compare_material_lengths() -> Result[Array[MaterialLength], CalcError]
+
 pub fn cross_section_cm2(Double) -> Result[Double, CalcError]
 
 pub fn cross_section_mm2(Double) -> Result[Double, CalcError]
@@ -90,6 +92,8 @@ pub fn spool_bambu_reusable() -> SpoolPreset
 
 pub fn spool_cardboard() -> SpoolPreset
 
+pub fn spool_fill(Double) -> SpoolFill
+
 pub fn spool_generic_plastic() -> SpoolPreset
 
 pub fn unit_cost(Double, Double) -> Result[Double, CalcError]
@@ -140,9 +144,29 @@ pub fn EstimateInput::bambu_a1_demo() -> Self
 pub fn EstimateInput::new(MaterialSpec, Double, Double, Double, tare_weight_g? : Double, margin_ratio? : Double, extra_waste_per_print_g? : Double) -> Self
 
 #derive(Eq, @debug.Debug)
+pub(all) enum FilamentStatus {
+  Insufficient
+  Tight
+  Sufficient
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct IterationBreakdown {
+  parts : Array[IterationPartShare]
+  remaining_percent : Double
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct IterationPart {
   label : String
   weight_g : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct IterationPartShare {
+  label : String
+  effective_weight_g : Double
+  percent : Double
 }
 
 #derive(Eq, @debug.Debug)
@@ -166,6 +190,8 @@ pub(all) struct IterationPlan {
   shortage_weight_g : Double
   spools_needed : Int32
 }
+pub fn IterationPlan::breakdown(Self) -> Result[IterationBreakdown, CalcError]
+pub fn IterationPlan::filament_status(Self) -> FilamentStatus
 
 #derive(Eq, @debug.Debug)
 pub(all) enum MaterialKind {
@@ -177,6 +203,13 @@ pub(all) enum MaterialKind {
   PETGHF
   ASA
   Custom(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MaterialLength {
+  name : String
+  length_m : Double
+  percent_of_longest : Double
 }
 
 #derive(Eq, @debug.Debug)
@@ -211,6 +244,7 @@ pub(all) struct PrintEstimate {
   leftover_after_max_g : Double
   full_spool_count : Int32
 }
+pub fn PrintEstimate::filament_status(Self) -> FilamentStatus
 
 #derive(Eq, @debug.Debug)
 pub(all) struct PrinterPreset {
@@ -219,6 +253,12 @@ pub(all) struct PrinterPreset {
   default_margin_ratio : Double
   purge_waste_g : Double
   default_spool : SpoolPreset
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SpoolFill {
+  percent : Double
+  gauge_percent : Double
 }
 
 #derive(Eq, @debug.Debug)

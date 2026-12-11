@@ -3,97 +3,410 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FilamentCalc — 3D 打印耗材计算器（MoonBit Web 演示）</title>
+  <title>FilamentCalc · 线材工作台</title>
   <style>
-    :root { color-scheme: light dark; }
+    :root {
+      color-scheme: light dark;
+      --bg: #eff2ef;
+      --surface: #fff;
+      --control: #f6f8f6;
+      --ink: #18221d;
+      --muted: #53645b;
+      --line: #d9e3dc;
+      --track: #e4ebe6;
+      --accent: #087147;
+      --accent-bg: #e6f5eb;
+      --accent-ink: #fff;
+      --amber: #8a5500;
+      --amber-bg: #fff1d4;
+      --red: #ac3035;
+      --red-bg: #fceced;
+      --part-a: #16845d;
+      --part-b: #579f89;
+      --part-c: #687ab4;
+      --part-d: #b47b2c;
+      --mono: ui-monospace, "SF Mono", Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101614;
+        --surface: #18201d;
+        --control: #121916;
+        --ink: #edf4ee;
+        --muted: #a9b9ae;
+        --line: #34443b;
+        --track: #303f36;
+        --accent: #6adca1;
+        --accent-bg: #223d2f;
+        --accent-ink: #0c2317;
+        --amber: #f2bd60;
+        --amber-bg: #483619;
+        --red: #ff979b;
+        --red-bg: #48272b;
+        --part-a: #69ca9c;
+        --part-b: #478f81;
+        --part-c: #9aabe6;
+        --part-d: #daa159;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: #f6f7f9;
-      color: #1f2328;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     }
-    main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
-    h1 { font-size: 22px; margin: 0 0 4px; }
-    p.subtitle { margin: 0 0 24px; color: #57606a; font-size: 13px; }
-    fieldset {
-      border: 1px solid #d0d7de; border-radius: 8px; background: #fff;
-      padding: 16px; margin: 0 0 16px;
+    h1, h2, p, ul { margin: 0; }
+    h2 { font-size: 16px; font-weight: 700; letter-spacing: .015em; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .shell { width: min(100% - 64px, 1320px); margin-inline: auto; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar-inner {
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
-    legend { font-size: 13px; color: #57606a; padding: 0 6px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-    label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #57606a; }
+    .brand { display: flex; align-items: center; gap: 10px; font: 700 15px var(--mono); }
+    .brand-mark {
+      display: grid;
+      place-content: center;
+      gap: 3px;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    .brand-mark i { display: block; height: 2px; width: 13px; background: currentColor; }
+    .brand-mark i:last-child { width: 8px; }
+    .button {
+      min-height: 38px;
+      padding: 7px 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .button:hover { border-color: var(--accent); color: var(--accent); }
+    .button[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    main { padding-block: 36px 56px; }
+    .intro { margin-bottom: 23px; }
+    .intro h1 { font-size: clamp(29px, 4.2vw, 42px); line-height: 1.15; letter-spacing: -.035em; }
+    .intro p { margin-top: 9px; color: var(--muted); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .card, .panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; }
+    .card { min-height: 120px; padding: 15px 18px; }
+    .card:first-child { border-top: 2px solid var(--accent); padding-top: 14px; }
+    .card header { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
+    .card h2 { font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .metric {
+      margin-block: 7px 4px;
+      font: 700 clamp(24px, 3.5vw, 36px)/1.1 var(--mono);
+      letter-spacing: -.065em;
+      overflow-wrap: anywhere;
+    }
+    .metric small { font: 600 13px system-ui, sans-serif; letter-spacing: 0; color: var(--muted); }
+    .card-note, .panel-note, .field-hint { color: var(--muted); font-size: 12px; }
+    .card-note { overflow-wrap: anywhere; }
+    .card-note span, .material-length, .part-value { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    [data-state] { --state: var(--muted); --state-bg: var(--control); }
+    [data-state="sufficient"] { --state: var(--accent); --state-bg: var(--accent-bg); }
+    [data-state="tight"] { --state: var(--amber); --state-bg: var(--amber-bg); }
+    [data-state="insufficient"] { --state: var(--red); --state-bg: var(--red-bg); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      max-width: max-content;
+      color: var(--state);
+      background: var(--state-bg);
+      border-radius: 20px;
+      padding: 2px 8px;
+      font-size: 11px;
+      line-height: 1.5;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, .93fr) minmax(0, 2fr);
+      align-items: start;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .panel { padding: 19px; }
+    .panel-note { margin-top: 3px; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 11px; margin-top: 17px; }
+    .field-wide { grid-column: 1 / -1; }
+    label { display: grid; gap: 4px; min-width: 0; }
+    .field-label { display: flex; gap: 4px; flex-wrap: wrap; justify-content: space-between; font-size: 12px; font-weight: 650; }
+    .field-label small { color: var(--muted); font-size: 11px; font-weight: 500; }
     input, select {
-      font: inherit; padding: 6px 8px; border: 1px solid #d0d7de;
-      border-radius: 6px; background: #fff; color: inherit;
+      width: 100%;
+      min-height: 38px;
+      padding: 7px 9px;
+      color: var(--ink);
+      background: var(--control);
+      border: 1px solid var(--line);
+      border-radius: 6px;
     }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-    button {
-      font: inherit; padding: 8px 16px; border-radius: 6px; cursor: pointer;
-      border: 1px solid #d0d7de; background: #fff; color: inherit;
+    input { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    input::placeholder { color: var(--muted); opacity: 1; }
+    .tare-presets { margin-top: -3px; display: flex; flex-wrap: wrap; gap: 5px; }
+    .preset { min-height: 30px; padding: 4px 7px; font-size: 11px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 15px; border-top: 1px solid var(--line); }
+    .actions button { flex: 1 1 auto; }
+    .form-error {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--red-bg);
+      color: var(--red);
+      overflow-wrap: anywhere;
     }
-    button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
-    pre#output {
-      margin: 0; padding: 16px; border: 1px solid #d0d7de; border-radius: 8px;
-      background: #0d1117; color: #e6edf3; font-size: 13px; line-height: 1.7;
-      white-space: pre-wrap; min-height: 120px;
+    .form-error:empty, .iteration-bar:empty, .iteration-key:empty { display: none; }
+    .charts { min-width: 0; display: grid; gap: 16px; }
+    .chart-row { display: grid; grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr); gap: 16px; }
+    .gauge {
+      display: grid;
+      place-items: center;
+      width: min(100%, 174px);
+      aspect-ratio: 1;
+      margin: 13px auto 10px;
     }
-    footer { margin-top: 16px; font-size: 12px; color: #57606a; }
-    footer code { background: #eaeef2; padding: 1px 4px; border-radius: 4px; }
+    .gauge svg, .gauge-reading { grid-area: 1 / 1; }
+    .gauge svg { width: 100%; display: block; }
+    .gauge-track { fill: none; stroke: var(--track); stroke-width: 9; }
+    .gauge-arc { fill: none; stroke: var(--state); stroke-width: 9; }
+    .gauge-rim { fill: none; stroke: var(--line); stroke-width: 1; }
+    .gauge-reading { max-width: 78%; text-align: center; overflow-wrap: anywhere; }
+    .gauge-reading strong { display: block; font: 700 28px/1.15 var(--mono); letter-spacing: -.06em; }
+    .gauge-reading small { color: var(--muted); font-size: 11px; }
+    .gauge-foot { text-align: center; }
+    .gauge-state { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 7px; color: var(--muted); font-size: 12px; }
+    .gauge-foot .panel-note { margin-top: 6px; font-size: 11px; }
+    .material-chart, .iteration-key { list-style: none; padding: 0; }
+    .material-chart { display: grid; gap: 6px; margin-top: 13px; }
+    .material-chart li {
+      display: grid;
+      grid-template-columns: 7ch minmax(0, 1fr) max-content;
+      gap: 8px;
+      align-items: center;
+      padding: 4px 6px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      font: 12px/1.45 var(--mono);
+    }
+    .material-chart li[aria-current="true"] {
+      color: var(--accent);
+      border-color: var(--line);
+      background: var(--accent-bg);
+      font-weight: 700;
+    }
+    .material-length { text-align: end; white-space: nowrap; }
+    .bar-track, .iteration-bar { background: var(--track); border-radius: 4px; overflow: hidden; }
+    .bar-track { height: 7px; }
+    .bar-track > span { display: block; height: 100%; background: var(--part-b); border-radius: inherit; }
+    [aria-current="true"] .bar-track > span { background: var(--accent); }
+    .iteration-bar { height: 13px; display: flex; margin-top: 13px; }
+    .iteration-bar > span { flex: 0 0 auto; background: var(--segment); }
+    .iteration-bar > :nth-child(4n+1), .iteration-key > :nth-child(4n+1) { --segment: var(--part-a); }
+    .iteration-bar > :nth-child(4n+2), .iteration-key > :nth-child(4n+2) { --segment: var(--part-b); }
+    .iteration-bar > :nth-child(4n+3), .iteration-key > :nth-child(4n+3) { --segment: var(--part-c); }
+    .iteration-bar > :nth-child(4n), .iteration-key > :nth-child(4n) { --segment: var(--part-d); }
+    .iteration-bar > .remaining-share, .iteration-key > .remaining-share { --segment: var(--track); }
+    .iteration-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 6px 16px; margin-top: 11px; }
+    .iteration-key li { display: grid; grid-template-columns: 8px minmax(0, 1fr) max-content; align-items: start; gap: 6px; font-size: 12px; }
+    .swatch { height: 8px; margin-top: 5px; border-radius: 2px; background: var(--segment); }
+    .part-name { overflow-wrap: anywhere; }
+    .part-value { color: var(--muted); }
+    .report summary { cursor: pointer; font-weight: 700; }
+    #output {
+      margin: 13px 0 0;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--control);
+      font: 12px/1.75 var(--mono);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 960px) {
+      .shell { width: calc(100% - 40px); }
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .card { padding-inline: 12px; }
+    }
+    @media (max-width: 570px) {
+      .shell { width: calc(100% - 28px); }
+      main { padding-block: 22px 34px; }
+      .intro { margin-bottom: 17px; }
+      .kpis { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+        align-items: baseline;
+        gap: 2px 10px;
+        min-height: 0;
+      }
+      .card .metric { grid-row: span 2; margin: 0; text-align: end; }
+      .card .card-note { grid-column: 1; }
+      .chart-row { grid-template-columns: minmax(0, 1fr); }
+      .panel { padding: 15px; }
+    }
   </style>
 </head>
 <body>
-<main>
-  <h1>FilamentCalc Web 演示</h1>
-  <p class="subtitle">
-    全部表单解析、计算与报告渲染均由 MoonBit 核心库完成（编译为 JS）；
-    页面脚本仅做 DOM 读写与事件绑定，不含任何计算公式。
-  </p>
-
-  <fieldset>
-    <legend>输入参数</legend>
-    <div class="grid">
-      <label>材料预设
-        <select id="material"></select>
-      </label>
-      <label>线轴总重 (g)
-        <input id="gross" inputmode="decimal" placeholder="650">
-      </label>
-      <label>空轴重 (g)
-        <input id="tare" inputmode="decimal" placeholder="250">
-      </label>
-      <label>剩余净重 (g，选填)
-        <input id="remaining" inputmode="decimal" placeholder="填写后忽略总重/空轴重">
-      </label>
-      <label>模型克重 (g)
-        <input id="model" inputmode="decimal" placeholder="38">
-      </label>
-      <label>单价 (元/kg)
-        <input id="price" inputmode="decimal" placeholder="69">
-      </label>
-      <label>支撑/废料余量 (%)
-        <input id="margin" inputmode="decimal" placeholder="10">
-      </label>
-      <label>单次固定损耗 (g)
-        <input id="extra" inputmode="decimal" placeholder="0">
-      </label>
-      <label>多零件清单
-        <input id="parts" placeholder="top:22,bottom:16,wheel:4">
-      </label>
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      FilamentCalc
     </div>
-  </fieldset>
-
-  <div class="actions">
-    <button id="btn-estimate" class="primary">单卷估算</button>
-    <button id="btn-parts">多零件迭代</button>
-    <button id="btn-demo">拓竹 A1 演示</button>
+    <button type="button" id="btn-demo" class="button">拓竹 A1 演示</button>
   </div>
+</header>
 
-  <pre id="output"></pre>
+<main class="shell">
+  <header class="intro">
+    <h1>线材工作台</h1>
+    <p>从料卷称重到零件打样，估算余量、成本与可打印数量。</p>
+  </header>
 
-  <footer>
-    构建产物：<code>moon build --target js --release</code> →
-    <code>_build/js/release/build/zhangsan2000w-art/filament-calc/cmd/web/web.js</code>
-  </footer>
+  <section class="kpis" aria-label="线材估算概览">
+    <article class="card">
+      <h2>剩余线材</h2>
+      <p class="metric"><span id="kpi-weight">—</span> <small>g</small></p>
+      <p class="card-note">约 <span id="kpi-length">—</span> m</p>
+    </article>
+    <article class="card">
+      <h2>单件净成本</h2>
+      <p class="metric"><span id="kpi-cost">—</span> <small>元</small></p>
+      <p class="card-note">含余量与损耗 <span id="kpi-effective-cost">—</span> 元</p>
+    </article>
+    <article class="card">
+      <header>
+        <h2>剩余可打</h2>
+        <span id="kpi-status" class="badge" data-state="neutral">待计算</span>
+      </header>
+      <p class="metric"><span id="kpi-count">—</span> <small>件</small></p>
+      <p class="card-note">按当前模型克重</p>
+    </article>
+    <article class="card">
+      <h2>满卷参考</h2>
+      <p class="metric"><span id="kpi-full-count">—</span> <small>件</small></p>
+      <p class="card-note">以 1 kg 净重计算</p>
+    </article>
+  </section>
+
+  <div class="workspace">
+    <section class="panel" aria-labelledby="setup-title">
+      <h2 id="setup-title">打印参数</h2>
+      <p class="panel-note">输入变更后实时重新计算。</p>
+      <div class="fields">
+        <label class="field-wide">
+          <span class="field-label">材料预设</span>
+          <select id="material"></select>
+        </label>
+        <label>
+          <span class="field-label">线轴总重 <small>g</small></span>
+          <input id="gross" inputmode="decimal" placeholder="650">
+        </label>
+        <label>
+          <span class="field-label">空轴重 <small>g</small></span>
+          <input id="tare" inputmode="decimal" placeholder="250">
+        </label>
+        <div class="tare-presets field-wide" role="group" aria-label="空轴重预设">
+          <button type="button" id="tare-bambu" class="button preset"></button>
+          <button type="button" id="tare-cardboard" class="button preset"></button>
+          <button type="button" id="tare-plastic" class="button preset"></button>
+        </div>
+        <label class="field-wide">
+          <span class="field-label">剩余净重 <small>g · 选填</small></span>
+          <input id="remaining" inputmode="decimal" placeholder="填写后以净重为准">
+        </label>
+        <label>
+          <span class="field-label">模型克重 <small>g</small></span>
+          <input id="model" inputmode="decimal" placeholder="38">
+        </label>
+        <label>
+          <span class="field-label">线材单价 <small>元 / kg</small></span>
+          <input id="price" inputmode="decimal" placeholder="69">
+        </label>
+        <label>
+          <span class="field-label">支撑 / 废料余量 <small>%</small></span>
+          <input id="margin" inputmode="decimal" placeholder="10">
+        </label>
+        <label>
+          <span class="field-label">单次固定损耗 <small>g</small></span>
+          <input id="extra" inputmode="decimal" placeholder="0">
+        </label>
+        <label class="field-wide">
+          <span class="field-label">多零件清单 <small>g</small></span>
+          <input id="parts" aria-describedby="parts-hint">
+          <span id="parts-hint" class="field-hint">用英文逗号分隔，可写为「名称:克重」或只填克重。</span>
+        </label>
+      </div>
+      <div class="actions" role="group" aria-label="计算模式">
+        <button type="button" id="btn-estimate" class="button" aria-pressed="true">单卷估算</button>
+        <button type="button" id="btn-parts" class="button" aria-pressed="false">多零件迭代</button>
+      </div>
+      <p id="form-error" class="form-error" role="status"></p>
+    </section>
+
+    <div class="charts">
+      <div class="chart-row">
+        <section class="panel" id="spool-gauge" data-state="neutral" aria-labelledby="spool-title">
+          <h2 id="spool-title">料卷余量</h2>
+          <p class="panel-note">相对于 1 kg 满卷净重</p>
+          <div class="gauge">
+            <svg viewBox="0 0 140 140" aria-hidden="true">
+              <circle class="gauge-rim" cx="70" cy="70" r="66"/>
+              <circle class="gauge-track" cx="70" cy="70" r="56"/>
+              <circle id="spool-arc" class="gauge-arc" cx="70" cy="70" r="56"
+                pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 70 70)"/>
+              <circle class="gauge-rim" cx="70" cy="70" r="46"/>
+            </svg>
+            <p class="gauge-reading">
+              <strong id="spool-percent">—</strong>
+              <small><span id="spool-weight">—</span> g / 1 kg</small>
+            </p>
+          </div>
+          <div class="gauge-foot">
+            <div class="gauge-state"><span id="spool-job">当前模型</span><span id="spool-status" class="badge">待计算</span></div>
+            <p class="panel-note">仅够完成一次时显示「紧张」。</p>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="materials-title">
+          <h2 id="materials-title">满卷长度对比</h2>
+          <p class="panel-note">每种材料 1 kg · 线径 <span id="material-diameter">—</span> mm</p>
+          <ul id="material-chart" class="material-chart" role="list"></ul>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="iteration-title">
+        <h2 id="iteration-title">多零件耗材分配</h2>
+        <p class="panel-note" id="iteration-note"></p>
+        <div id="iteration-bar" class="iteration-bar" aria-hidden="true"></div>
+        <ul id="iteration-key" class="iteration-key" role="list"></ul>
+      </section>
+
+      <details class="panel report" open>
+        <summary>详细文本报告</summary>
+        <pre id="output"></pre>
+      </details>
+    </div>
+  </div>
 </main>
 <script type="module" src="../../_build/js/release/build/zhangsan2000w-art/filament-calc/cmd/web/web.js"></script>
 </body>

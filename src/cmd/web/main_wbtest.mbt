@@ -1,4 +1,22 @@
 ///|
+fn run_estimate(form : WebForm) -> Result[String, String] {
+  resolve_input(form).bind(fn(input) {
+    @lib.estimate(input)
+    .map(fn(estimate) { @lib.format_estimate_zh(estimate) })
+    .map_err(@lib.format_error_zh)
+  })
+}
+
+///|
+fn run_iterations(form : WebForm) -> Result[String, String] {
+  resolve_input(form).bind(fn(input) {
+    plan_parts(input, form.parts).map(fn(plan) {
+      @lib.format_iteration_plan_zh(plan)
+    })
+  })
+}
+
+///|
 test "web material selector exposes all seven built-in presets" {
   let names = web_material_names()
   assert_eq(names.length(), 7)
